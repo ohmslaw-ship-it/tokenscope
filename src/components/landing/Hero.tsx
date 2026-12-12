@@ -1,6 +1,6 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import {
   animate,
   motion,
@@ -20,7 +20,12 @@ import {
 } from "react";
 
 import { Container } from "@/components/landing/Container";
-import { models, defaultModelId, type ModelDefinition } from "@/data/models";
+import {
+  defaultModelId,
+  getModelById,
+  models,
+  type ModelDefinition,
+} from "@/data/models";
 import type { HeroPreset } from "@/lib/heroPreset";
 import {
   inputSectionShare,
@@ -52,6 +57,18 @@ const SWITCH_EASE: [number, number, number, number] = [0.65, 0, 0.35, 1];
 
 const HEADLINE_LINES = ["Most of your AI bill", "is the reply."] as const;
 
+const HERO_MODEL_IDS = [
+  "gpt-6.3-astra",
+  "claude-opus-5-5",
+  "gpt-6.2-sol",
+  "grok-4.7",
+  "gemini-4-hydrogen",
+  "gpt-6-luna",
+] as const;
+
+const MODEL_BUTTON_SHARED =
+  "flex-none cursor-pointer border-b-2 pb-1.5 pt-1 text-[15px] md:text-base transition-[color,border-color] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink";
+
 type PartLine = { share: number; cost: number };
 
 type ModelBreakdown = {
@@ -65,15 +82,6 @@ type ModelBreakdown = {
 
 function formatInrPlain(value: number): string {
   return new Intl.NumberFormat("en-IN", INR_FORMAT).format(value);
-}
-
-function inrWidthCh(value: number): string {
-  return `${formatInrPlain(value).length}ch`;
-}
-
-function pctWidthCh(ratio: number): string {
-  const formatted = new Intl.NumberFormat("en-IN", PCT_FORMAT).format(ratio);
-  return `${formatted.length}ch`;
 }
 
 const TABULAR_NUMS: CSSProperties = {
@@ -167,8 +175,8 @@ function usePrefersReducedMotion() {
 export function Hero(props: HeroPreset) {
   const breakdowns = useMemo(() => {
     const map: Record<string, ModelBreakdown> = {};
-    for (const model of models) {
-      map[model.id] = computeBreakdown(model, props);
+    for (const id of HERO_MODEL_IDS) {
+      map[id] = computeBreakdown(getModelById(id), props);
     }
     return map;
   }, [props]);
@@ -301,33 +309,26 @@ export function Hero(props: HeroPreset) {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 1.05 }}
           >
-            <span
-              className="inline-block text-right tabular-nums"
-              style={{ minWidth: inrWidthCh(active.reply.cost) }}
-            >
+            <NumberFlowGroup>
               <NumberFlow
                 value={flowReply}
                 locales="en-IN"
                 format={INR_FORMAT}
+                suffix=" of"
                 animated={flowAnimated}
-                className="text-money"
+                className="hero-figure text-money"
                 style={{ ...NUMBER_FLOW_MASK, ...TABULAR_NUMS }}
               />
-            </span>{" "}
-            of{" "}
-            <span
-              className="inline-block text-right tabular-nums"
-              style={{ minWidth: inrWidthCh(active.total) }}
-            >
+              {" "}
               <NumberFlow
                 value={flowValue}
                 locales="en-IN"
                 format={INR_FORMAT}
                 animated={flowAnimated}
-                className="text-money"
+                className="hero-figure text-money"
                 style={{ ...NUMBER_FLOW_MASK, ...TABULAR_NUMS }}
               />
-            </span>{" "}
+            </NumberFlowGroup>{" "}
             a month goes to the reply.
           </motion.p>
 
@@ -350,24 +351,18 @@ export function Hero(props: HeroPreset) {
                   name="System"
                   share={partFlowShare(active.system.share)}
                   cost={partFlowValue(active.system.cost)}
-                  shareRatio={active.system.share / 100}
-                  finalCost={active.system.cost}
                   animated={flowAnimated}
                 />
                 <PartLabel
                   name="Examples"
                   share={partFlowShare(active.examples.share)}
                   cost={partFlowValue(active.examples.cost)}
-                  shareRatio={active.examples.share / 100}
-                  finalCost={active.examples.cost}
                   animated={flowAnimated}
                 />
                 <PartLabel
                   name="User"
                   share={partFlowShare(active.user.share)}
                   cost={partFlowValue(active.user.cost)}
-                  shareRatio={active.user.share / 100}
-                  finalCost={active.user.cost}
                   animated={flowAnimated}
                 />
               </div>
@@ -377,35 +372,26 @@ export function Hero(props: HeroPreset) {
             <MotionWidthSlot percent={width3}>
               <div className="absolute left-0 top-0 whitespace-nowrap text-[14px] leading-[21px] text-muted md:text-base md:leading-6">
                 <span className="mr-1.5 font-medium text-ink">Reply</span>
-                <span
-                  className="inline-block text-right tabular-nums"
-                  style={{
-                    minWidth: pctWidthCh(active.reply.share / 100),
-                  }}
-                >
+                <NumberFlowGroup>
                   <NumberFlow
                     value={partFlowShare(active.reply.share)}
                     locales="en-IN"
                     format={PCT_FORMAT}
+                    suffix=" ·"
                     animated={flowAnimated}
-                    className="font-medium text-money"
+                    className="hero-figure font-medium text-money"
                     style={TABULAR_NUMS}
                   />
-                </span>{" "}
-                ·{" "}
-                <span
-                  className="inline-block text-right tabular-nums"
-                  style={{ minWidth: inrWidthCh(active.reply.cost) }}
-                >
+                  {" "}
                   <NumberFlow
                     value={partFlowValue(active.reply.cost)}
                     locales="en-IN"
                     format={INR_FORMAT}
                     animated={flowAnimated}
-                    className="font-medium text-money"
+                    className="hero-figure font-medium text-money"
                     style={TABULAR_NUMS}
                   />
-                </span>
+                </NumberFlowGroup>
               </div>
             </MotionWidthSlot>
           </motion.div>
@@ -425,26 +411,32 @@ export function Hero(props: HeroPreset) {
             <div
               role="group"
               aria-label="Model"
-              className="flex min-w-0 gap-[22px] overflow-x-auto [scrollbar-width:none] max-[700px]:w-full [&::-webkit-scrollbar]:hidden md:gap-7"
+              className="flex min-w-0 gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:gap-x-7 md:gap-y-2 md:overflow-visible"
             >
-              {models.map((model, index) => (
-                <motion.button
-                  key={model.id}
-                  type="button"
-                  aria-pressed={model.id === activeModelId}
-                  onClick={() => selectModel(model.id)}
-                  className={`flex-none cursor-pointer border-b-2 border-transparent pb-1.5 pt-1 text-[15px] text-muted transition-[color,border-color] duration-200 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink md:text-[17px] ${
-                    model.id === activeModelId
-                      ? "border-ink font-medium text-ink"
-                      : ""
-                  }`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 1.3 + 0.03 * (index + 1) }}
-                >
-                  {model.name}
-                </motion.button>
-              ))}
+              {HERO_MODEL_IDS.map((id, index) => {
+                const model = getModelById(id);
+                const isActive = id === activeModelId;
+                const stateClasses = isActive
+                  ? "border-ink font-medium text-ink"
+                  : "border-transparent text-muted hover:text-ink";
+                return (
+                  <motion.button
+                    key={id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => selectModel(id)}
+                    className={`${MODEL_BUTTON_SHARED} ${stateClasses}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{
+                      duration: 0.5,
+                      delay: 1.3 + 0.03 * (index + 1),
+                    }}
+                  >
+                    {model.name}
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
 
@@ -470,45 +462,36 @@ function PartLabel({
   name,
   share,
   cost,
-  shareRatio,
-  finalCost,
   animated,
 }: {
   name: string;
   share: number;
   cost: number;
-  shareRatio: number;
-  finalCost: number;
   animated: boolean;
 }) {
   return (
     <p className="whitespace-nowrap text-[14px] leading-[21px] text-muted md:text-base md:leading-6">
       <span className="mr-1.5 font-medium text-ink">{name}</span>
-      <span
-        className="inline-block text-right tabular-nums"
-        style={{ minWidth: pctWidthCh(shareRatio) }}
-      >
+      <NumberFlowGroup>
         <NumberFlow
           value={share}
           locales="en-IN"
           format={PCT_FORMAT}
+          suffix=" ·"
           animated={animated}
+          className="hero-figure"
           style={TABULAR_NUMS}
         />
-      </span>{" "}
-      ·{" "}
-      <span
-        className="inline-block text-right tabular-nums"
-        style={{ minWidth: inrWidthCh(finalCost) }}
-      >
+        {" "}
         <NumberFlow
           value={cost}
           locales="en-IN"
           format={INR_FORMAT}
           animated={animated}
+          className="hero-figure"
           style={TABULAR_NUMS}
         />
-      </span>
+      </NumberFlowGroup>
     </p>
   );
 }

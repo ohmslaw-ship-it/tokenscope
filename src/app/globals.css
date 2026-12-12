@@ -64,6 +64,10 @@ body {
   outline-color: rgba(124, 196, 224, 0.7);
 }
 
+.hero-figure::part(suffix) {
+  color: var(--color-muted);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
