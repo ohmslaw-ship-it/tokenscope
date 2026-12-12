@@ -1,4 +1,4 @@
-import { defaultModelId, models } from "@/data/models";
+import { defaultModelId, getModelById } from "@/data/models";
 import {
   defaultPresetId,
   getPresetById,
@@ -12,7 +12,7 @@ import {
   type CostCurrency,
 } from "@/lib/cost";
 
-export const STORAGE_KEY = "tokenscope:v2";
+export const STORAGE_KEY = "tokenscope:v1";
 
 export type PersistedWorkspace = {
   presetId: string;
@@ -51,8 +51,7 @@ export function loadPersistedWorkspace(): PersistedWorkspace | null {
 
     if (typeof presetId !== "string" || !getPresetById(presetId)) return null;
     if (!isValidTexts(texts)) return null;
-    if (typeof modelId !== "string" || !models.some((m) => m.id === modelId))
-      return null;
+    if (typeof modelId !== "string" || !getModelById(modelId)) return null;
     if (currency !== "INR" && currency !== "USD") return null;
     if (typeof requestsPerDay !== "number" || !Number.isFinite(requestsPerDay))
       return null;

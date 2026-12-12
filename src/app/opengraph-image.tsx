@@ -16,7 +16,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "72px 80px",
-          backgroundColor: "#F5F5F2",
+          backgroundColor: "#0a1226",
+          backgroundImage:
+            "radial-gradient(900px 600px at 12% 0%, rgba(40, 70, 130, 0.45), transparent)",
           fontFamily:
             'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
         }}
@@ -28,7 +30,7 @@ export default function OpenGraphImage() {
             fontSize: 28,
             fontWeight: 600,
             letterSpacing: "-0.02em",
-            color: "#111110",
+            color: "#d7e0ea",
           }}
         >
           Tokenscope
@@ -40,7 +42,7 @@ export default function OpenGraphImage() {
             fontSize: 96,
             fontWeight: 600,
             letterSpacing: "-0.04em",
-            color: "#111110",
+            color: "#f3f7fb",
             lineHeight: 1.05,
           }}
         >
@@ -52,7 +54,7 @@ export default function OpenGraphImage() {
             fontSize: 26,
             fontWeight: 400,
             lineHeight: 1.35,
-            color: "#6E6D68",
+            color: "#8c9bb2",
             maxWidth: 820,
           }}
         >

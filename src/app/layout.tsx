@@ -12,9 +12,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteTitle = "Tokenscope: see what your AI prompt really costs";
+const siteTitle = "Tokenscope: see what your LLM prompt really costs";
 const siteDescription =
-  "See what a prompt really costs per month, part by part, across eight models. The reply is usually most of the bill.";
+  "Paste a prompt, see every token, and compare the monthly cost across GPT, Claude and Gemini models. The reply is usually most of the bill.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://tokenscope-murex.vercel.app"),
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F5F5F2",
+  themeColor: "#0a1226",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geist.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-paper font-sans text-ink">{children}</body>
+      <body className="min-h-full bg-bg font-sans text-text-hi">{children}</body>
     </html>
   );
 }
