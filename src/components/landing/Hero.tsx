@@ -1,25 +1,91 @@
 "use client";
 
 import { motion, MotionConfig } from "motion/react";
+import { useCallback, useEffect, useState } from "react";
 
+import { BillBlock } from "@/components/landing/BillBlock";
 import { Container } from "@/components/landing/Container";
 import { TokenBox } from "@/components/landing/TokenBox";
 import { useLiveTiles } from "@/components/landing/useLiveTiles";
+import { defaultModelId, getModelById } from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import {
+  formatTokenCost,
+  HERO_MODEL_IDS,
+  tokenCostInr,
+} from "@/lib/heroBill";
 import type { HeroPreset } from "@/lib/heroPreset";
 
 const INTRO_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const HEADLINE_DESKTOP = ["See what your prompt", "really costs."] as const;
 
+function isTypingTarget(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return true;
+  return el.isContentEditable;
+}
+
 export function Hero(props: HeroPreset) {
   const live = useLiveTiles(props.fields);
+  const { setText: liveSetText, ...liveRest } = live;
   const reduced = usePrefersReducedMotion();
+  const [modelId, setModelId] = useState(defaultModelId);
+  const [changeKind, setChangeKind] = useState<"model" | "text">("model");
+
+  const setModelIdWithKind = useCallback((id: string) => {
+    setChangeKind("model");
+    setModelId(id);
+  }, []);
+
+  const setText = useCallback(
+    (id: Parameters<typeof liveSetText>[0], text: string) => {
+      setChangeKind("text");
+      liveSetText(id, text);
+    },
+    [liveSetText],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target)) return;
+      const digit = e.key;
+      if (digit < "1" || digit > "6") return;
+      const index = Number(digit) - 1;
+      const id = HERO_MODEL_IDS[index];
+      if (id) setModelIdWithKind(id);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setModelIdWithKind]);
+
+  const model = getModelById(modelId);
+
+  const formatTip = useCallback(
+    ({ kind, n }: { kind: "input" | "output"; n: number }) =>
+      formatTokenCost(
+        tokenCostInr(
+          model,
+          kind,
+          n,
+          liveRest.counts.input,
+          props.requestsPerDay,
+        ),
+        n,
+      ),
+    [model, liveRest.counts.input, props.requestsPerDay],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
       <noscript>
-        <style>{".hero-intro{opacity:1!important;transform:none!important}"}</style>
+        <style>
+          {
+            ".hero-intro{opacity:1!important;transform:none!important;clip-path:none!important}"
+          }
+        </style>
       </noscript>
       <section className="pt-12 pb-24 max-[700px]:pt-7 max-[700px]:pb-16">
         <Container>
@@ -75,19 +141,30 @@ export function Hero(props: HeroPreset) {
           >
             <TokenBox
               fields={props.fields}
-              texts={live.texts}
-              tiles={live.tiles}
-              counts={live.counts}
-              ready={live.ready}
-              setText={live.setText}
-              edited={live.edited}
-              reset={live.reset}
+              texts={liveRest.texts}
+              tiles={liveRest.tiles}
+              counts={liveRest.counts}
+              ready={liveRest.ready}
+              setText={setText}
+              edited={liveRest.edited}
+              reset={liveRest.reset}
               replyTokens={props.replyTokens}
               requestsPerDay={props.requestsPerDay}
               animated={!reduced}
+              formatTip={formatTip}
+              modelKey={modelId}
             />
           </motion.div>
-          {/* BILL: prompt 03b mounts the bill block here */}
+
+          <BillBlock
+            modelId={modelId}
+            onModelChange={setModelIdWithKind}
+            counts={liveRest.counts}
+            replyTokens={props.replyTokens}
+            requestsPerDay={props.requestsPerDay}
+            animated={!reduced}
+            changeKind={changeKind}
+          />
         </Container>
       </section>
     </MotionConfig>
