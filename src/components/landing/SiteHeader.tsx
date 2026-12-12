@@ -17,7 +17,7 @@ export function SiteHeader() {
           </a>
           <Link
             href="/app"
-            className="bg-ink px-3.5 py-2.5 text-sm font-medium text-paper md:px-[22px] md:py-[13px] md:text-[15px]"
+            className="rounded-[3px] bg-ink px-3.5 py-2.5 text-sm font-medium text-canvas md:px-[22px] md:py-[13px] md:text-[15px]"
           >
             Open the calculator
           </Link>

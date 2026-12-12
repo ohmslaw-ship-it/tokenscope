@@ -1,22 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #F5F5F2;
-  --color-ink: #111110;
-  --color-muted: #6E6D68;
-  --color-line: #E2E1DC;
-  --color-money: #E4522B;
-  --color-bg: #F5F5F2;
-  --color-surface: #F5F5F2;
-  --color-surface-2: #E2E1DC;
-  --color-text-hi: #111110;
-  --color-text: #111110;
-  --color-faint: #6E6D68;
-  --color-accent: #111110;
-  --color-accent-soft: #E2E1DC;
-  --color-prompt: #111110;
+  --color-canvas: #f7f8fa;
+  --color-ink: #0d0f14;
+  --color-muted: #5b6270;
+  --color-line: #e3e6ec;
+  --color-panel: #ffffff;
+  --color-edge: #d3d8e0;
+  --color-faint: #9aa1ae;
+  --color-sys: #3b5bff;
+  --color-sys-tint: #d8deff;
+  --color-ex: #12b5a5;
+  --color-ex-tint: #d0f0ed;
+  --color-usr: #ffc531;
+  --color-usr-tint: #ffebb8;
+  --color-rep: #ff3d8b;
+  --color-rep-edge: #c7306c;
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #e3e6ec;
+  --color-text-hi: #0d0f14;
+  --color-text: #0d0f14;
+  --color-accent: #0d0f14;
+  --color-accent-soft: #e3e6ec;
+  --color-prompt: #0d0f14;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html {
@@ -25,14 +34,14 @@ html {
 }
 
 body {
-  background-color: var(--color-paper);
+  background-color: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 1, "ss01" 1;
+  font-feature-settings: "tnum" 1;
 }
 
 ::selection {
-  background: rgba(17, 17, 16, 0.12);
+  background: rgba(13, 15, 20, 0.14);
   color: var(--color-ink);
 }
 
