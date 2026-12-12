@@ -8,8 +8,6 @@ import type { HeroField } from "@/lib/heroPreset";
 import { formatTokenTooltipText } from "@/lib/tokens";
 import type { Tile } from "@/lib/tokenTiles";
 
-import styles from "./TokenBox.module.css";
-
 type FieldId = HeroField["id"];
 
 type ActiveTile =
@@ -39,9 +37,9 @@ type TokenBoxProps = {
 };
 
 const groupClass: Record<HeroField["group"], string> = {
-  system: styles.gSystem,
-  examples: styles.gExamples,
-  user: styles.gUser,
+  system: "tb-sys",
+  examples: "tb-ex",
+  user: "tb-usr",
 };
 
 function tooltipQuote(text: string): string {
@@ -66,13 +64,14 @@ const TileLayer = memo(function TileLayer({
 }) {
   const g = groupClass[group];
   return (
-    <div className={styles.tileLayer} aria-hidden>
+    <div className="tb-layer" aria-hidden>
       {tiles.map((tile, i) => (
         <span
           key={i}
-          className={`${styles.tok} ${g} ${activeIndex === i ? styles.tokActive : ""}`}
+          data-tok
           data-i={i}
           data-field={fieldId}
+          className={`tb-tok ${g} ${activeIndex === i ? "tb-tok-active" : ""}`}
         >
           {tile.t}
         </span>
@@ -133,7 +132,7 @@ function PromptField({
       if (ta.selectionStart !== ta.selectionEnd) return;
       const idx = findTileIndexAtCaret(tiles, ta.selectionStart);
       const el = wrapRef.current?.querySelector<HTMLElement>(
-        `[data-i="${idx}"]`,
+        `[data-tok][data-i="${idx}"]`,
       );
       if (el) onCaretTile(id, idx, el);
     },
@@ -151,7 +150,7 @@ function PromptField({
         const under = document.elementFromPoint(e.clientX, e.clientY);
         ta.style.pointerEvents = "";
         if (!under || !wrapRef.current?.contains(under)) return;
-        const tok = under.closest<HTMLElement>(".tok");
+        const tok = under.closest<HTMLElement>("[data-tok]");
         if (tok && wrapRef.current.contains(tok)) {
           const tileIndex = Number(tok.dataset.i);
           onPointerOverTiles(id, tileIndex, tok);
@@ -162,7 +161,7 @@ function PromptField({
   );
 
   return (
-    <div className={styles.fieldWrap} ref={wrapRef}>
+    <div className="tb-field" ref={wrapRef}>
       <TileLayer
         tiles={tiles}
         group={group}
@@ -170,7 +169,7 @@ function PromptField({
         activeIndex={activeIndex}
       />
       <textarea
-        className={styles.textarea}
+        className="tb-input"
         value={text}
         readOnly={!ready}
         spellCheck={false}
@@ -232,9 +231,9 @@ function ReplyTiles({
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          data-reply
+          data-tok
           data-i={i}
-          className={`${styles.replyTile} ${activeIndex === i ? styles.replyTileActive : ""}`}
+          className={`tb-reply ${activeIndex === i ? "tb-reply-active" : ""}`}
         />
       ))}
     </div>
@@ -357,7 +356,7 @@ export function TokenBox({
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (window.matchMedia("(hover: none)").matches) return;
       const target = e.target as HTMLElement;
-      const tile = target.closest<HTMLElement>("[data-reply]");
+      const tile = target.closest<HTMLElement>("[data-tok]");
       if (!tile) {
         clearPointer();
         return;
@@ -370,9 +369,7 @@ export function TokenBox({
 
   return (
     <div className="rounded-[8px] border border-edge bg-panel focus-within:border-ink">
-      <div
-        className={`${styles.panel} overflow-hidden rounded-[8px] focus-within:outline-none`}
-      >
+      <div className="tb-box overflow-hidden rounded-[8px] focus-within:outline-none">
         <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-edge px-5 text-[15px]">
           <p className="min-w-0 truncate">
             <span className="font-medium text-ink">Support bot prompt</span>
@@ -405,124 +402,124 @@ export function TokenBox({
         <div ref={panelWrapRef} className="relative min-h-0 flex-1">
           <div
             ref={bodyRef}
-            className={styles.body}
+            className="tb-body"
             onPointerLeave={clearPointer}
           >
-          <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
-            <RowLabel
-              name="System"
-              swatchClass="bg-sys"
-              count={counts.system}
-              animated={animated}
-            />
-            <PromptField
-              id="system"
-              group={systemField.group}
-              label={systemField.label}
-              text={texts.system}
-              tiles={tiles.system}
-              ready={ready}
-              setText={setText}
-              activeIndex={promptActiveFor("system")}
-              onPointerOverTiles={onPointerOverTiles}
-              onCaretTile={onCaretTile}
-              onPointerLeaveField={clearPointer}
-              onBlurClear={clearCaret}
-            />
-          </div>
-
-          <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
-            <RowLabel
-              name="Examples"
-              swatchClass="bg-ex"
-              count={counts.examples}
-              animated={animated}
-            />
-            <div className="flex flex-col gap-3.5">
-              <PromptField
-                id="example1"
-                group={example1.group}
-                label="Example 1"
-                text={texts.example1}
-                tiles={tiles.example1}
-                ready={ready}
-                setText={setText}
-                activeIndex={promptActiveFor("example1")}
-                onPointerOverTiles={onPointerOverTiles}
-                onCaretTile={onCaretTile}
-                onPointerLeaveField={clearPointer}
-                onBlurClear={clearCaret}
+            <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
+              <RowLabel
+                name="System"
+                swatchClass="bg-sys"
+                count={counts.system}
+                animated={animated}
               />
               <PromptField
-                id="example2"
-                group={example2.group}
-                label="Example 2"
-                text={texts.example2}
-                tiles={tiles.example2}
+                id="system"
+                group={systemField.group}
+                label={systemField.label}
+                text={texts.system}
+                tiles={tiles.system}
                 ready={ready}
                 setText={setText}
-                activeIndex={promptActiveFor("example2")}
+                activeIndex={promptActiveFor("system")}
                 onPointerOverTiles={onPointerOverTiles}
                 onCaretTile={onCaretTile}
                 onPointerLeaveField={clearPointer}
                 onBlurClear={clearCaret}
               />
             </div>
-          </div>
 
-          <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
-            <RowLabel
-              name="User"
-              swatchClass="bg-usr"
-              count={counts.user}
-              animated={animated}
-            />
-            <PromptField
-              id="user"
-              group={userField.group}
-              label={userField.label}
-              text={texts.user}
-              tiles={tiles.user}
-              ready={ready}
-              setText={setText}
-              activeIndex={promptActiveFor("user")}
-              onPointerOverTiles={onPointerOverTiles}
-              onCaretTile={onCaretTile}
-              onPointerLeaveField={clearPointer}
-              onBlurClear={clearCaret}
-            />
-          </div>
+            <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
+              <RowLabel
+                name="Examples"
+                swatchClass="bg-ex"
+                count={counts.examples}
+                animated={animated}
+              />
+              <div className="flex flex-col gap-3.5">
+                <PromptField
+                  id="example1"
+                  group={example1.group}
+                  label="Example 1"
+                  text={texts.example1}
+                  tiles={tiles.example1}
+                  ready={ready}
+                  setText={setText}
+                  activeIndex={promptActiveFor("example1")}
+                  onPointerOverTiles={onPointerOverTiles}
+                  onCaretTile={onCaretTile}
+                  onPointerLeaveField={clearPointer}
+                  onBlurClear={clearCaret}
+                />
+                <PromptField
+                  id="example2"
+                  group={example2.group}
+                  label="Example 2"
+                  text={texts.example2}
+                  tiles={tiles.example2}
+                  ready={ready}
+                  setText={setText}
+                  activeIndex={promptActiveFor("example2")}
+                  onPointerOverTiles={onPointerOverTiles}
+                  onCaretTile={onCaretTile}
+                  onPointerLeaveField={clearPointer}
+                  onBlurClear={clearCaret}
+                />
+              </div>
+            </div>
 
-          <div
-            className="grid gap-6 px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]"
-            onPointerMove={onReplyPointerMove}
-          >
-            <RowLabel
-              name="Reply"
-              swatchClass="bg-rep"
-              count={replyTokens}
-              animated={animated}
-            />
-            <ReplyTiles count={replyTokens} activeIndex={replyActiveIndex} />
-          </div>
+            <div className="grid gap-6 border-b border-line px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]">
+              <RowLabel
+                name="User"
+                swatchClass="bg-usr"
+                count={counts.user}
+                animated={animated}
+              />
+              <PromptField
+                id="user"
+                group={userField.group}
+                label={userField.label}
+                text={texts.user}
+                tiles={tiles.user}
+                ready={ready}
+                setText={setText}
+                activeIndex={promptActiveFor("user")}
+                onPointerOverTiles={onPointerOverTiles}
+                onCaretTile={onCaretTile}
+                onPointerLeaveField={clearPointer}
+                onBlurClear={clearCaret}
+              />
+            </div>
+
+            <div
+              className="grid gap-6 px-5 py-4 max-[700px]:grid-cols-1 max-[700px]:gap-2 md:grid-cols-[152px_1fr]"
+              onPointerMove={onReplyPointerMove}
+            >
+              <RowLabel
+                name="Reply"
+                swatchClass="bg-rep"
+                count={replyTokens}
+                animated={animated}
+              />
+              <ReplyTiles count={replyTokens} activeIndex={replyActiveIndex} />
+            </div>
           </div>
 
           {tooltipVisible && tooltipContent && tooltipPos ? (
-          <motion.div
-            className="pointer-events-none absolute z-10 max-w-none -translate-x-1/2 rounded-[3px] bg-ink px-2.5 py-1.5 font-mono text-[13px] whitespace-nowrap text-canvas"
-            style={{
-              left: tooltipPos.left,
-              top: tooltipPos.top,
-              transform: tooltipPos.below
-                ? "translate(-50%, 0)"
-                : "translate(-50%, -100%)",
-            }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.08 }}
-          >
-            {tooltipContent}
-          </motion.div>
+            <motion.div
+              className="pointer-events-none absolute z-10 max-w-none -translate-x-1/2 rounded-[3px] bg-ink px-2.5 py-1.5 font-mono text-[13px] whitespace-nowrap text-canvas"
+              style={{
+                left: tooltipPos.left,
+                top: tooltipPos.top,
+                transform: tooltipPos.below
+                  ? "translate(-50%, 0)"
+                  : "translate(-50%, -100%)",
+              }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.08 }}
+            >
+              {tooltipContent}
+            </motion.div>
           ) : null}
         </div>
       </div>

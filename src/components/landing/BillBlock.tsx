@@ -144,7 +144,7 @@ export function BillBlock({
 
       <NumberFlowGroup>
         <motion.div
-          className="mt-7 mb-3 font-mono text-[32px] font-medium leading-none tracking-[-0.02em] text-ink min-[701px]:hidden"
+          className="hero-bill-figure mt-7 mb-3 font-mono text-[32px] font-medium leading-none text-ink min-[701px]:hidden"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 1.5 }}
@@ -202,7 +202,7 @@ export function BillBlock({
 
             <motion.div
               ref={figureRef}
-              className="pointer-events-none absolute top-0 bottom-0 hidden items-center font-mono text-[56px] font-medium leading-none tracking-[-0.02em] whitespace-nowrap text-ink min-[701px]:flex"
+              className="hero-bill-figure pointer-events-none absolute top-0 bottom-0 hidden items-center font-mono text-[56px] font-medium leading-none whitespace-nowrap text-ink min-[701px]:flex"
               initial={{ opacity: 0 }}
               animate={{
                 opacity: 1,

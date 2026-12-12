@@ -77,6 +77,144 @@ body {
   color: var(--color-muted);
 }
 
+.hero-bill-figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.hero-bill-figure number-flow-react {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.hero-bill-figure number-flow-react::part(symbol),
+.hero-bill-figure number-flow-react::part(integer),
+.hero-bill-figure number-flow-react::part(fraction) {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+/* Token box */
+.tb-box {
+  display: flex;
+  flex-direction: column;
+  height: 300px;
+}
+
+.tb-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d3d8e0 transparent;
+}
+
+.tb-field {
+  position: relative;
+}
+
+.tb-layer {
+  pointer-events: none;
+  min-height: 24px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 24px;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  font-feature-settings: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.tb-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  resize: none;
+  overflow: hidden;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: #0d0f14;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 24px;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+  font-feature-settings: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.tb-tok {
+  border-radius: 3px;
+  color: var(--color-ink);
+  background: var(--tint);
+  box-shadow:
+    inset 0 -2px 0 var(--lip),
+    0 0 0 1px var(--color-panel);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.tb-tok-active {
+  box-shadow:
+    0 0 0 1px #0d0f14,
+    inset 0 -2px 0 var(--lip);
+}
+
+.tb-tok.tb-sys {
+  --tint: var(--color-sys-tint);
+  --lip: var(--color-sys);
+}
+
+.tb-tok.tb-ex {
+  --tint: var(--color-ex-tint);
+  --lip: var(--color-ex);
+}
+
+.tb-tok.tb-usr {
+  --tint: var(--color-usr-tint);
+  --lip: var(--color-usr);
+}
+
+.tb-reply {
+  flex: none;
+  width: 12px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--color-rep);
+  box-shadow: inset 0 -2px 0 var(--color-rep-edge);
+}
+
+.tb-reply-active {
+  box-shadow:
+    0 0 0 1px #0d0f14,
+    inset 0 -2px 0 var(--color-rep-edge);
+}
+
+@media (max-width: 700px) {
+  .tb-box {
+    height: 340px;
+  }
+
+  .tb-layer,
+  .tb-input {
+    font-size: 13px;
+    line-height: 22px;
+  }
+
+  .tb-layer {
+    min-height: 22px;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
