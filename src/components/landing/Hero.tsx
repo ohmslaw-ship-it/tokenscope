@@ -67,6 +67,19 @@ function formatInrPlain(value: number): string {
   return new Intl.NumberFormat("en-IN", INR_FORMAT).format(value);
 }
 
+function inrWidthCh(value: number): string {
+  return `${formatInrPlain(value).length}ch`;
+}
+
+function pctWidthCh(ratio: number): string {
+  const formatted = new Intl.NumberFormat("en-IN", PCT_FORMAT).format(ratio);
+  return `${formatted.length}ch`;
+}
+
+const TABULAR_NUMS: CSSProperties = {
+  fontVariantNumeric: "tabular-nums",
+};
+
 function computeBreakdown(
   model: ModelDefinition,
   preset: HeroPreset,
@@ -288,23 +301,33 @@ export function Hero(props: HeroPreset) {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 1.05 }}
           >
-            <NumberFlow
-              value={flowReply}
-              locales="en-IN"
-              format={INR_FORMAT}
-              animated={flowAnimated}
-              className="text-money"
-              style={NUMBER_FLOW_MASK}
-            />{" "}
+            <span
+              className="inline-block text-right tabular-nums"
+              style={{ minWidth: inrWidthCh(active.reply.cost) }}
+            >
+              <NumberFlow
+                value={flowReply}
+                locales="en-IN"
+                format={INR_FORMAT}
+                animated={flowAnimated}
+                className="text-money"
+                style={{ ...NUMBER_FLOW_MASK, ...TABULAR_NUMS }}
+              />
+            </span>{" "}
             of{" "}
-            <NumberFlow
-              value={flowValue}
-              locales="en-IN"
-              format={INR_FORMAT}
-              animated={flowAnimated}
-              className="text-money"
-              style={NUMBER_FLOW_MASK}
-            />{" "}
+            <span
+              className="inline-block text-right tabular-nums"
+              style={{ minWidth: inrWidthCh(active.total) }}
+            >
+              <NumberFlow
+                value={flowValue}
+                locales="en-IN"
+                format={INR_FORMAT}
+                animated={flowAnimated}
+                className="text-money"
+                style={{ ...NUMBER_FLOW_MASK, ...TABULAR_NUMS }}
+              />
+            </span>{" "}
             a month goes to the reply.
           </motion.p>
 
@@ -316,7 +339,7 @@ export function Hero(props: HeroPreset) {
           </div>
 
           <motion.div
-            className="relative mt-3.5 flex h-[70px] gap-[3px] max-[1100px]:h-[92px]"
+            className="relative mt-3.5 flex h-[76px] gap-[3px] max-[1100px]:h-[100px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.4, delay: 1.0 }}
@@ -327,18 +350,24 @@ export function Hero(props: HeroPreset) {
                   name="System"
                   share={partFlowShare(active.system.share)}
                   cost={partFlowValue(active.system.cost)}
+                  shareRatio={active.system.share / 100}
+                  finalCost={active.system.cost}
                   animated={flowAnimated}
                 />
                 <PartLabel
                   name="Examples"
                   share={partFlowShare(active.examples.share)}
                   cost={partFlowValue(active.examples.cost)}
+                  shareRatio={active.examples.share / 100}
+                  finalCost={active.examples.cost}
                   animated={flowAnimated}
                 />
                 <PartLabel
                   name="User"
                   share={partFlowShare(active.user.share)}
                   cost={partFlowValue(active.user.cost)}
+                  shareRatio={active.user.share / 100}
+                  finalCost={active.user.cost}
                   animated={flowAnimated}
                 />
               </div>
@@ -346,22 +375,37 @@ export function Hero(props: HeroPreset) {
             <MotionWidthSlot percent={width1} />
             <MotionWidthSlot percent={width2} />
             <MotionWidthSlot percent={width3}>
-              <div className="absolute left-0 top-0 whitespace-nowrap text-[15px] leading-[22px] text-muted">
+              <div className="absolute left-0 top-0 whitespace-nowrap text-[14px] leading-[21px] text-muted md:text-base md:leading-6">
                 <span className="mr-1.5 font-medium text-ink">Reply</span>
-                <NumberFlow
-                  value={partFlowShare(active.reply.share)}
-                  locales="en-IN"
-                  format={PCT_FORMAT}
-                  animated={flowAnimated}
-                />{" "}
+                <span
+                  className="inline-block text-right tabular-nums"
+                  style={{
+                    minWidth: pctWidthCh(active.reply.share / 100),
+                  }}
+                >
+                  <NumberFlow
+                    value={partFlowShare(active.reply.share)}
+                    locales="en-IN"
+                    format={PCT_FORMAT}
+                    animated={flowAnimated}
+                    className="font-medium text-money"
+                    style={TABULAR_NUMS}
+                  />
+                </span>{" "}
                 ·{" "}
-                <NumberFlow
-                  value={partFlowValue(active.reply.cost)}
-                  locales="en-IN"
-                  format={INR_FORMAT}
-                  animated={flowAnimated}
-                  className="text-money"
-                />
+                <span
+                  className="inline-block text-right tabular-nums"
+                  style={{ minWidth: inrWidthCh(active.reply.cost) }}
+                >
+                  <NumberFlow
+                    value={partFlowValue(active.reply.cost)}
+                    locales="en-IN"
+                    format={INR_FORMAT}
+                    animated={flowAnimated}
+                    className="font-medium text-money"
+                    style={TABULAR_NUMS}
+                  />
+                </span>
               </div>
             </MotionWidthSlot>
           </motion.div>
@@ -374,6 +418,9 @@ export function Hero(props: HeroPreset) {
               transition={{ duration: 0.5, delay: 1.3 }}
             >
               Same prompt on
+              <span className="ml-2 text-ink" aria-hidden>
+                →
+              </span>
             </motion.p>
             <div
               role="group"
@@ -386,9 +433,9 @@ export function Hero(props: HeroPreset) {
                   type="button"
                   aria-pressed={model.id === activeModelId}
                   onClick={() => selectModel(model.id)}
-                  className={`flex-none border-b border-transparent pb-1.5 pt-1 text-[15px] text-muted transition-[color,border-color] duration-200 hover:text-ink md:text-base ${
+                  className={`flex-none cursor-pointer border-b-2 border-transparent pb-1.5 pt-1 text-[15px] text-muted transition-[color,border-color] duration-200 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink md:text-[17px] ${
                     model.id === activeModelId
-                      ? "border-ink text-ink"
+                      ? "border-ink font-medium text-ink"
                       : ""
                   }`}
                   initial={{ opacity: 0 }}
@@ -423,30 +470,45 @@ function PartLabel({
   name,
   share,
   cost,
+  shareRatio,
+  finalCost,
   animated,
 }: {
   name: string;
   share: number;
   cost: number;
+  shareRatio: number;
+  finalCost: number;
   animated: boolean;
 }) {
   return (
-    <p className="whitespace-nowrap text-[15px] leading-[22px] text-muted">
+    <p className="whitespace-nowrap text-[14px] leading-[21px] text-muted md:text-base md:leading-6">
       <span className="mr-1.5 font-medium text-ink">{name}</span>
-      <NumberFlow
-        value={share}
-        locales="en-IN"
-        format={PCT_FORMAT}
-        animated={animated}
-      />{" "}
+      <span
+        className="inline-block text-right tabular-nums"
+        style={{ minWidth: pctWidthCh(shareRatio) }}
+      >
+        <NumberFlow
+          value={share}
+          locales="en-IN"
+          format={PCT_FORMAT}
+          animated={animated}
+          style={TABULAR_NUMS}
+        />
+      </span>{" "}
       ·{" "}
-      <NumberFlow
-        value={cost}
-        locales="en-IN"
-        format={INR_FORMAT}
-        animated={animated}
-        className="text-money"
-      />
+      <span
+        className="inline-block text-right tabular-nums"
+        style={{ minWidth: inrWidthCh(finalCost) }}
+      >
+        <NumberFlow
+          value={cost}
+          locales="en-IN"
+          format={INR_FORMAT}
+          animated={animated}
+          style={TABULAR_NUMS}
+        />
+      </span>
     </p>
   );
 }
