@@ -1,5 +1,10 @@
-import { PromptWorkspace } from "@/components/PromptWorkspace";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 
 export default function Home() {
-  return <PromptWorkspace />;
+  return (
+    <>
+      <SiteHeader />
+      <main className="min-h-[60vh]" />
+    </>
+  );
 }
