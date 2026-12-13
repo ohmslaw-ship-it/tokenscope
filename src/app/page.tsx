@@ -1,6 +1,6 @@
 import { Hero } from "@/components/landing/Hero";
-import { Container } from "@/components/landing/Container";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { WhereMoneyGoes } from "@/components/landing/WhereMoneyGoes";
 import { getHeroPreset } from "@/lib/heroPreset";
 
 export default function Home() {
@@ -11,16 +11,7 @@ export default function Home() {
       <SiteHeader />
       <main>
         <Hero {...heroPreset} />
-        <section
-          id="how"
-          className="mt-14 border-t border-hair pb-[120px] pt-7"
-        >
-          <Container>
-            <h2 className="text-[30px] font-medium tracking-[-0.035em] text-fg md:text-[40px]">
-              Where the money goes
-            </h2>
-          </Container>
-        </section>
+        <WhereMoneyGoes {...heroPreset} />
       </main>
     </>
   );
