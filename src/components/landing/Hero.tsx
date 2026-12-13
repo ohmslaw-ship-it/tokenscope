@@ -1,24 +1,26 @@
 "use client";
 
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion, MotionConfig } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { BillBlock } from "@/components/landing/BillBlock";
+import { BillBar } from "@/components/landing/BillBar";
 import { Container } from "@/components/landing/Container";
-import { TokenBox } from "@/components/landing/TokenBox";
+import { Editor } from "@/components/landing/Editor";
+import { ModelKeys } from "@/components/landing/ModelKeys";
 import { useLiveTiles } from "@/components/landing/useLiveTiles";
 import { defaultModelId, getModelById } from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import {
-  formatTokenCost,
-  HERO_MODEL_IDS,
-  tokenCostInr,
-} from "@/lib/heroBill";
+import { billFor, HERO_MODEL_IDS, scaleMaxUsd } from "@/lib/heroBill";
 import type { HeroPreset } from "@/lib/heroPreset";
 
 const INTRO_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const HEADLINE_DESKTOP = ["See what your prompt", "really costs."] as const;
+const INR_FORMAT = {
+  style: "currency" as const,
+  currency: "INR",
+  maximumFractionDigits: 0,
+};
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -32,6 +34,8 @@ export function Hero(props: HeroPreset) {
   const { setText: liveSetText, ...liveRest } = live;
   const reduced = usePrefersReducedMotion();
   const [modelId, setModelId] = useState(defaultModelId);
+  const [open, setOpen] = useState({ system: false, examples: false });
+  const [editing, setEditing] = useState(false);
   const [changeKind, setChangeKind] = useState<"model" | "text">("model");
 
   const setModelIdWithKind = useCallback((id: string) => {
@@ -45,6 +49,11 @@ export function Hero(props: HeroPreset) {
       liveSetText(id, text);
     },
     [liveSetText],
+  );
+
+  const liveWithSetText = useMemo(
+    () => ({ ...liveRest, setText }),
+    [liveRest, setText],
   );
 
   useEffect(() => {
@@ -63,108 +72,126 @@ export function Hero(props: HeroPreset) {
 
   const model = getModelById(modelId);
 
-  const formatTip = useCallback(
-    ({ kind, n }: { kind: "input" | "output"; n: number }) =>
-      formatTokenCost(
-        tokenCostInr(
-          model,
-          kind,
-          n,
-          liveRest.counts.input,
-          props.requestsPerDay,
-        ),
-        n,
-      ),
-    [model, liveRest.counts.input, props.requestsPerDay],
+  const bill = useMemo(
+    () =>
+      billFor(model, liveRest.counts, props.replyTokens, props.requestsPerDay),
+    [model, liveRest.counts, props.replyTokens, props.requestsPerDay],
   );
+
+  const maxUsd = useMemo(
+    () => scaleMaxUsd(liveRest.counts, props.replyTokens, props.requestsPerDay),
+    [liveRest.counts, props.replyTokens, props.requestsPerDay],
+  );
+
+  const toggleOpen = useCallback((key: "system" | "examples") => {
+    setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  const dayLabel = new Intl.NumberFormat("en-IN").format(props.requestsPerDay);
 
   return (
     <MotionConfig reducedMotion="user">
       <noscript>
-        <style>
-          {
-            ".hero-intro{opacity:1!important;transform:none!important;clip-path:none!important}"
-          }
-        </style>
+        <style>{".hero-intro{opacity:1!important;transform:none!important}"}</style>
       </noscript>
-      <section className="pt-12 pb-24 max-[700px]:pt-7 max-[700px]:pb-16">
+      <section>
         <Container>
-          <h1 className="-ml-[0.04em] text-[44px] font-medium leading-[0.98] tracking-[-0.04em] text-ink text-balance max-[700px]:text-balance md:text-[72px] md:tracking-[-0.045em]">
-            <span className="hidden md:block">
-              {HEADLINE_DESKTOP.map((line, i) => (
-                <span
-                  key={line}
-                  className="block overflow-hidden pb-[.12em] -mb-[.12em]"
-                >
-                  <motion.span
-                    className="hero-intro block"
-                    initial={{ y: "108%" }}
-                    animate={{ y: 0 }}
-                    transition={{
-                      duration: 0.75,
-                      ease: INTRO_EASE,
-                      delay: i * 0.09,
-                    }}
-                  >
-                    {line}
-                  </motion.span>
-                </span>
-              ))}
-            </span>
-            <span className="block overflow-hidden pb-[.12em] -mb-[.12em] md:hidden">
-              <motion.span
-                className="hero-intro block text-balance"
-                initial={{ y: "108%" }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.75, ease: INTRO_EASE }}
-              >
-                See what your prompt really costs.
-              </motion.span>
-            </span>
-          </h1>
+          <div className="hx-hero">
+            <motion.div
+              className="hx-hero-left hx-hero-left--mobile hero-intro max-[900px]:contents"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: INTRO_EASE }}
+            >
+              <motion.div className="max-[900px]:order-1">
+                <h1 className="text-[40px] font-medium leading-[1.03] tracking-[-0.04em] text-balance text-fg min-[901px]:text-[56px]">
+                  See what your prompt really costs.
+                </h1>
+                <p className="mt-4 max-w-[440px] text-base leading-normal text-muted min-[901px]:text-[17px] min-[901px]:leading-[1.5]">
+                  Tokenscope shows what a prompt really costs per month, part by
+                  part, across the models you would actually use.
+                </p>
+              </motion.div>
 
-          <motion.p
-            className="hero-intro mt-[14px] max-w-[560px] text-[17px] leading-[1.45] text-muted max-[700px]:mt-[14px] md:mt-[18px] md:text-xl"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.35 }}
-          >
-            Tokenscope shows what a prompt really costs per month, part by part,
-            across the models you would actually use.
-          </motion.p>
+              <motion.div className="mt-[26px] min-[901px]:mt-9 max-[900px]:order-2">
+                <NumberFlowGroup>
+                  <NumberFlow
+                    value={bill.total}
+                    locales="en-IN"
+                    format={INR_FORMAT}
+                    animated={!reduced}
+                    className="hx-fig font-mono text-[54px] font-medium leading-none tracking-[-0.06em] whitespace-nowrap text-fg min-[901px]:text-[64px]"
+                  />
+                </NumberFlowGroup>
+                <p className="mt-3 text-[15px] text-muted">
+                  per month on{" "}
+                  <span className="font-medium text-fg">{model.name}</span> ·{" "}
+                  {dayLabel} requests a day
+                </p>
+              </motion.div>
+
+              <motion.div className="mt-[26px] min-[901px]:mt-[26px] max-[900px]:order-3">
+                <ModelKeys
+                  value={modelId}
+                  onChange={setModelIdWithKind}
+                  ids={HERO_MODEL_IDS}
+                />
+                <p className="hx-fold-hint mt-1.5 font-mono text-[13px] text-muted opacity-70 max-[900px]:hidden [@media(hover:none)]:hidden">
+                  press 1–6 to switch
+                </p>
+              </motion.div>
+            </motion.div>
+
+            <motion.div
+              className="hx-hero-editor hero-intro max-[900px]:order-4"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: INTRO_EASE, delay: 0.15 }}
+            >
+              <Editor
+                fields={props.fields}
+                live={liveWithSetText}
+                open={open}
+                onToggle={toggleOpen}
+                editing={editing}
+                setEditing={setEditing}
+                bill={bill}
+                modelId={modelId}
+                replyTokens={props.replyTokens}
+                requestsPerDay={props.requestsPerDay}
+                animated={!reduced}
+              />
+            </motion.div>
+          </div>
 
           <motion.div
-            className="hero-intro mt-7 md:mt-9"
-            initial={{ opacity: 0, y: 16 }}
+            className="hero-intro mt-7 pb-12 min-[901px]:mt-10 min-[901px]:pb-[72px]"
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: INTRO_EASE, delay: 0.5 }}
+            transition={{ duration: 0.5, ease: INTRO_EASE, delay: 0.3 }}
           >
-            <TokenBox
-              fields={props.fields}
-              texts={liveRest.texts}
-              tiles={liveRest.tiles}
+            <BillBar
+              bill={bill}
+              maxUsd={maxUsd}
               counts={liveRest.counts}
-              ready={liveRest.ready}
-              setText={setText}
-              edited={liveRest.edited}
-              reset={liveRest.reset}
               replyTokens={props.replyTokens}
               requestsPerDay={props.requestsPerDay}
               animated={!reduced}
-              formatTip={formatTip}
-              modelKey={modelId}
+              changeKind={changeKind}
             />
           </motion.div>
 
-          <BillBlock
-            modelId={modelId}
-            onModelChange={setModelIdWithKind}
-            counts={liveRest.counts}
-            replyTokens={props.replyTokens}
-            requestsPerDay={props.requestsPerDay}
-            animated={!reduced}
-            changeKind={changeKind}
-          />
+          <p className="sr-only" aria-live="polite">
+            {model.name}: ₹
+            {new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
+              bill.total,
+            )}{" "}
+            a month, ₹
+            {new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(
+              bill.parts.reply.inr,
+            )}{" "}
+            of it the reply.
+          </p>
         </Container>
       </section>
     </MotionConfig>

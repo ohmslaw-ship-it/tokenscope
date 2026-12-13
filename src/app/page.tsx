@@ -13,10 +13,10 @@ export default function Home() {
         <Hero {...heroPreset} />
         <section
           id="how"
-          className="mt-14 border-t border-line pb-[120px] pt-7"
+          className="mt-14 border-t border-hair pb-[120px] pt-7"
         >
           <Container>
-            <h2 className="text-[30px] font-medium tracking-[-0.035em] text-ink md:text-[40px]">
+            <h2 className="text-[30px] font-medium tracking-[-0.035em] text-fg md:text-[40px]">
               Where the money goes
             </h2>
           </Container>

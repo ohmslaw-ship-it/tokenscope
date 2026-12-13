@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 
 import { getModelById } from "@/data/models";
+
+const SHORT_LABELS: Record<string, string> = {
+  "gpt-6.3-astra": "Astra",
+  "claude-opus-5-5": "Opus 5.5",
+  "gpt-6.2-sol": "Sol",
+  "grok-4.7": "Grok 4.7",
+  "gemini-4-hydrogen": "Hydrogen",
+  "gpt-6-luna": "Luna",
+};
 
 type ModelKeysProps = {
   value: string;
@@ -29,29 +38,6 @@ export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
     [ids, onChange],
   );
 
-  const centerSelected = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const selected = container.querySelector<HTMLElement>(
-      '[role="radio"][aria-checked="true"]',
-    );
-    if (!selected) return;
-    const containerRect = container.getBoundingClientRect();
-    const keyRect = selected.getBoundingClientRect();
-    const delta =
-      keyRect.left -
-      containerRect.left -
-      (containerRect.width - keyRect.width) / 2;
-    container.scrollTo({
-      left: container.scrollLeft + delta,
-      behavior: "smooth",
-    });
-  }, []);
-
-  useEffect(() => {
-    centerSelected();
-  }, [value, centerSelected]);
-
   const onKeyDown = (e: React.KeyboardEvent) => {
     const current = indexOf(value);
     if (e.key === "ArrowLeft") {
@@ -66,39 +52,37 @@ export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-3 max-[700px]:block">
-      <div
-        ref={containerRef}
-        role="radiogroup"
-        aria-label="Model"
-        className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden max-[700px]:snap-x max-[700px]:snap-proximity"
-        onKeyDown={onKeyDown}
-      >
-        {ids.map((id) => {
-          const selected = id === value;
-          const model = getModelById(id);
-          return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => onChange(id)}
-              className={`flex h-11 shrink-0 cursor-pointer items-center rounded-[6px] border border-b-[3px] px-[18px] text-[15px] font-medium transition-[background-color,color,border-color] duration-[120ms] active:translate-y-px active:border-b-2 ${
-                selected
-                  ? "border-ink bg-ink text-canvas active:border-b-2"
-                  : "border-[#D3D8E0] bg-panel text-ink hover:border-ink"
-              }`}
-            >
-              {model.name}
-            </button>
-          );
-        })}
-      </div>
-      <p className="hidden shrink-0 text-[14px] text-muted [@media(min-width:700px)]:block [@media(hover:none)]:hidden">
-        Press 1–6
-      </p>
+    <div
+      ref={containerRef}
+      role="radiogroup"
+      aria-label="Model"
+      className="flex flex-none flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden max-[900px]:flex-wrap max-[1100px]:flex-nowrap"
+      onKeyDown={onKeyDown}
+    >
+      {ids.map((id) => {
+        const selected = id === value;
+        const model = getModelById(id);
+        const short = SHORT_LABELS[id] ?? model.name;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            aria-label={model.name}
+            title={model.name}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(id)}
+            className={`hx-key flex h-10 shrink-0 cursor-pointer items-center rounded-[12px] border px-3 text-sm font-medium transition-[background-color,color,border-color] duration-150 ${
+              selected
+                ? "border-fg bg-fg text-bg"
+                : "border-hair bg-raised text-fg"
+            }`}
+          >
+            {short}
+          </button>
+        );
+      })}
     </div>
   );
 }

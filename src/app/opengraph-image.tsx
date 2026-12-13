@@ -16,7 +16,7 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "72px 80px",
-          backgroundColor: "#F7F8FA",
+          backgroundColor: "#0E1016",
           fontFamily:
             'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
         }}
@@ -28,7 +28,7 @@ export default function OpenGraphImage() {
             fontSize: 28,
             fontWeight: 600,
             letterSpacing: "-0.02em",
-            color: "#0D0F14",
+            color: "#E6E8EE",
           }}
         >
           Tokenscope
@@ -40,11 +40,11 @@ export default function OpenGraphImage() {
             fontSize: 96,
             fontWeight: 600,
             letterSpacing: "-0.04em",
-            color: "#0D0F14",
+            color: "#E6E8EE",
             lineHeight: 1.05,
           }}
         >
-          ₹67,276/mo
+          ₹66,744/mo
         </p>
         <p
           style={{
@@ -52,7 +52,7 @@ export default function OpenGraphImage() {
             fontSize: 26,
             fontWeight: 400,
             lineHeight: 1.35,
-            color: "#5B6270",
+            color: "#8A91A1",
             maxWidth: 820,
           }}
         >
