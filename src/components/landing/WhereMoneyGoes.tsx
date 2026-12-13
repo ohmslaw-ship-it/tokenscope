@@ -5,14 +5,20 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 
 import { Container } from "@/components/landing/Container";
-import { defaultModelId, getModelById } from "@/data/models";
+import {
+  defaultModelId,
+  getModelById,
+  type ModelDefinition,
+} from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { billFor, HERO_MODEL_IDS } from "@/lib/heroBill";
+import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
 import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 
 const STRIP_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -49,6 +55,41 @@ const INR_FORMAT = new Intl.NumberFormat("en-IN", {
   currency: "INR",
   maximumFractionDigits: 0,
 });
+
+type RankedRowData = {
+  id: string;
+  model: ModelDefinition;
+  bill: BillResult;
+  stripPct: number;
+};
+
+function Money({ value }: { value: number }) {
+  const str = INR_FORMAT.format(value);
+  const nodes: ReactNode[] = [];
+  let i = 0;
+  if (str.startsWith("₹")) {
+    nodes.push(
+      <span key="rs" className="rk-rs">
+        ₹
+      </span>,
+    );
+    i = 1;
+    while (i < str.length && str[i] === " ") i += 1;
+  }
+  const rest = str.slice(i);
+  rest.split(/(,)/).forEach((chunk, idx) => {
+    if (chunk === ",") {
+      nodes.push(
+        <span key={`cm-${idx}`} className="rk-cm">
+          ,
+        </span>,
+      );
+    } else if (chunk) {
+      nodes.push(chunk);
+    }
+  });
+  return <>{nodes}</>;
+}
 
 const PCT_FORMAT = new Intl.NumberFormat("en-IN", {
   style: "percent",
@@ -96,6 +137,76 @@ type TipState = {
   below: boolean;
   text: string;
 } | null;
+
+function RankedRow({
+  row,
+  pressed,
+  onSelect,
+}: {
+  row: RankedRowData;
+  pressed: boolean;
+  onSelect: () => void;
+}) {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [tight, setTight] = useState(row.stripPct < 5);
+
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const update = () => {
+      const naturalPx = (row.stripPct / 100) * el.clientWidth;
+      setTight(naturalPx < 40);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [row.stripPct]);
+
+  return (
+    <motion.button
+      type="button"
+      className="rk-row"
+      data-pressed={pressed ? "" : undefined}
+      aria-pressed={pressed}
+      variants={rowVariants}
+      onClick={onSelect}
+    >
+      <div className="rk-row-ident">
+        <span className="rk-model-name">{row.model.name}</span>
+        <span className="rk-model-total font-mono tabular-nums">
+          <Money value={row.bill.total} />
+        </span>
+      </div>
+
+      <div className="rk-strip" ref={stripRef}>
+        <motion.div
+          className={tight ? "rk-fill rk-fill--tight" : "rk-fill"}
+          variants={fillVariants}
+          style={{
+            width: `${row.stripPct}%`,
+            transformOrigin: "left",
+          }}
+        >
+          {PART_KEYS.map((part) => (
+            <span
+              key={part}
+              className={`rk-seg ${SEG_CLASS[part]}`}
+              data-seg=""
+              data-model={row.id}
+              data-part={part}
+              style={{ flexGrow: row.bill.parts[part].usd }}
+            />
+          ))}
+        </motion.div>
+      </div>
+
+      <div className="rk-share font-mono tabular-nums">
+        {PCT_FORMAT.format(row.bill.replyShare)}
+      </div>
+    </motion.button>
+  );
+}
 
 export function WhereMoneyGoes(props: HeroPreset) {
   const reduced = usePrefersReducedMotion();
@@ -213,53 +324,17 @@ export function WhereMoneyGoes(props: HeroPreset) {
             onPointerMove={onPointerMove}
             onPointerLeave={clearTip}
           >
-            {rows.map((row) => {
-              const pressed = selectedId === row.id;
-              return (
-                <motion.button
-                  key={row.id}
-                  type="button"
-                  className="rk-row"
-                  data-pressed={pressed ? "" : undefined}
-                  aria-pressed={pressed}
-                  variants={rowVariants}
-                  onClick={() => setSelectedId(row.id)}
-                >
-                  <div className="rk-row-ident">
-                    <span className="rk-model-name">{row.model.name}</span>
-                    <span className="rk-model-total font-mono tabular-nums">
-                      {INR_FORMAT.format(row.bill.total)}
-                    </span>
-                  </div>
-
-                  <div className="rk-strip">
-                    <motion.div
-                      className="rk-fill"
-                      variants={fillVariants}
-                      style={{
-                        width: `${row.stripPct}%`,
-                        transformOrigin: "left",
-                      }}
-                    >
-                      {PART_KEYS.map((part) => (
-                        <span
-                          key={part}
-                          className={`rk-seg ${SEG_CLASS[part]}`}
-                          data-seg=""
-                          data-model={row.id}
-                          data-part={part}
-                          style={{ flexGrow: row.bill.parts[part].usd }}
-                        />
-                      ))}
-                    </motion.div>
-                  </div>
-
-                  <div className="rk-share font-mono tabular-nums">
-                    {PCT_FORMAT.format(row.bill.replyShare)}
-                  </div>
-                </motion.button>
-              );
-            })}
+            <div className="rk-head" aria-hidden>
+              <span className="rk-head-share">Reply share</span>
+            </div>
+            {rows.map((row) => (
+              <RankedRow
+                key={row.id}
+                row={row}
+                pressed={selectedId === row.id}
+                onSelect={() => setSelectedId(row.id)}
+              />
+            ))}
           </motion.div>
 
           <p className="rk-breakdown">
@@ -272,7 +347,7 @@ export function WhereMoneyGoes(props: HeroPreset) {
                 />
                 <span className="rk-breakdown-part">{PART_LABEL[part]}</span>
                 <span className="rk-breakdown-inr font-mono tabular-nums">
-                  {INR_FORMAT.format(selected.bill.parts[part].inr)}
+                  <Money value={selected.bill.parts[part].inr} />
                 </span>
               </span>
             ))}

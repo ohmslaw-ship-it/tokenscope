@@ -540,6 +540,15 @@ button.hx-fold:hover {
   color: var(--color-muted);
 }
 
+.rk-rs {
+  margin-right: -0.08em;
+}
+
+.rk-cm {
+  margin-inline: -0.17em;
+  letter-spacing: 0;
+}
+
 .rk-rows {
   display: flex;
   flex-direction: column;
@@ -548,13 +557,28 @@ button.hx-fold:hover {
   min-width: 0;
 }
 
+.rk-head {
+  display: grid;
+  grid-template-columns: 200px 1fr 120px;
+  column-gap: 24px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.rk-head-share {
+  grid-column: 3;
+  justify-self: end;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
 .rk-row {
   display: grid;
   grid-template-columns: 200px 1fr 120px;
   align-items: center;
   column-gap: 24px;
   width: 100%;
-  height: 64px;
+  height: 56px;
   margin: 0;
   padding: 0 12px;
   border: 0;
@@ -604,15 +628,30 @@ button.hx-fold:hover {
 .rk-fill {
   display: flex;
   gap: 3px;
-  height: 48px;
+  height: 40px;
   min-width: 0;
 }
 
+.rk-fill--tight {
+  gap: 1px;
+}
+
+.rk-fill--tight .rk-seg {
+  border-radius: 2px;
+}
+
 .rk-seg {
+  position: relative;
   flex-basis: 0;
-  min-width: 8px;
-  height: 48px;
+  min-width: 3px;
+  height: 40px;
   border-radius: 8px;
+}
+
+.rk-seg::after {
+  content: "";
+  position: absolute;
+  inset: -10px -3px;
 }
 
 .rk-seg--sys {
@@ -714,6 +753,10 @@ button.hx-fold:hover {
     font-size: 17px;
   }
 
+  .rk-head {
+    display: none;
+  }
+
   .rk-rows {
     margin-top: 32px;
     gap: 8px;
@@ -722,9 +765,9 @@ button.hx-fold:hover {
   .rk-row {
     grid-template-columns: 1fr auto;
     grid-template-rows: auto auto;
-    row-gap: 10px;
+    row-gap: 8px;
     height: auto;
-    padding: 12px;
+    padding: 10px 12px;
   }
 
   .rk-row-ident {
@@ -763,7 +806,7 @@ button.hx-fold:hover {
   }
 
   .rk-seg {
-    min-width: 6px;
+    min-width: 2px;
     height: 32px;
     border-radius: 6px;
   }
