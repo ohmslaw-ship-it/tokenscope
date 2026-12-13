@@ -1,30 +1,31 @@
 "use client";
 
-import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type PointerEvent,
+} from "react";
 
 import { Container } from "@/components/landing/Container";
-import { ModelKeys } from "@/components/landing/ModelKeys";
 import { defaultModelId, getModelById } from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS } from "@/lib/heroBill";
 import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 
-const STACK_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const MAX_BLOCKS = 24;
+const STRIP_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const INR_FORMAT = {
-  style: "currency" as const,
-  currency: "INR",
-  maximumFractionDigits: 0,
-};
-
-const PCT_FORMAT = {
-  style: "percent" as const,
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-};
+/** HERO_MODEL_IDS with Hydrogen before Grok (Hydrogen costs more per month). */
+const ROW_ORDER: string[] = [
+  HERO_MODEL_IDS[0],
+  HERO_MODEL_IDS[1],
+  HERO_MODEL_IDS[2],
+  HERO_MODEL_IDS[4],
+  HERO_MODEL_IDS[3],
+  HERO_MODEL_IDS[5],
+];
 
 const PART_KEYS = ["system", "examples", "user", "reply"] as const;
 type PartKey = (typeof PART_KEYS)[number];
@@ -36,11 +37,43 @@ const PART_LABEL: Record<PartKey, string> = {
   reply: "Reply",
 };
 
-const BLOCK_CLASS: Record<PartKey, string> = {
-  system: "mg-block--sys",
-  examples: "mg-block--ex",
-  user: "mg-block--usr",
-  reply: "mg-block--rep",
+const SEG_CLASS: Record<PartKey, string> = {
+  system: "rk-seg--sys",
+  examples: "rk-seg--ex",
+  user: "rk-seg--usr",
+  reply: "rk-seg--rep",
+};
+
+const INR_FORMAT = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+const PCT_FORMAT = new Intl.NumberFormat("en-IN", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+const rowsVariants = {
+  hidden: {},
+  shown: {
+    transition: { staggerChildren: 0.06 },
+  },
+};
+
+const rowVariants = {
+  hidden: {},
+  shown: {},
+};
+
+const fillVariants = {
+  hidden: { scaleX: 0 },
+  shown: {
+    scaleX: 1,
+    transition: { duration: 0.55, ease: STRIP_EASE },
+  },
 };
 
 function presetCounts(fields: HeroField[]) {
@@ -57,196 +90,214 @@ function presetCounts(fields: HeroField[]) {
   return { system, examples, user, input };
 }
 
-function blockCount(usd: number, maxUsd: number): number {
-  if (maxUsd <= 0) return 1;
-  return Math.min(MAX_BLOCKS, Math.max(1, Math.round((usd / maxUsd) * MAX_BLOCKS)));
-}
-
-const stackBlockVariants = {
-  hidden: {
-    opacity: 0,
-    scaleY: 0.4,
-    transformOrigin: "bottom" as const,
-  },
-  shown: {
-    opacity: 1,
-    scaleY: 1,
-    transition: { duration: 0.3, ease: STACK_EASE },
-  },
-};
-
-const stackGridVariants = {
-  hidden: {},
-  shown: {
-    transition: { staggerChildren: 0 },
-  },
-};
-
-const stackColumnVariants = {
-  hidden: {},
-  shown: {
-    transition: { staggerChildren: 0.025, staggerFrom: "first" as const },
-  },
-};
-
-type StackColumnProps = {
-  part: PartKey;
-  count: number;
-  reduced: boolean;
-  stacksRevealed: boolean;
-};
-
-function StackColumn({
-  part,
-  count,
-  reduced,
-  stacksRevealed,
-}: StackColumnProps) {
-  return (
-    <motion.div className="mg-col" variants={stackColumnVariants}>
-      <AnimatePresence initial={false}>
-        {Array.from({ length: count }, (_, i) => (
-          <motion.span
-            key={`${part}-${i}`}
-            className={`mg-block ${BLOCK_CLASS[part]}`}
-            variants={stackBlockVariants}
-            initial={reduced ? false : stacksRevealed ? false : "hidden"}
-            animate={reduced ? undefined : stacksRevealed ? "shown" : undefined}
-            exit={{
-              opacity: 0,
-              scaleY: 0.4,
-              transformOrigin: "bottom",
-              transition: { duration: 0.2, ease: STACK_EASE },
-            }}
-          />
-        ))}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
+type TipState = {
+  x: number;
+  y: number;
+  below: boolean;
+  text: string;
+} | null;
 
 export function WhereMoneyGoes(props: HeroPreset) {
   const reduced = usePrefersReducedMotion();
-  const [modelId, setModelId] = useState(defaultModelId);
-  const [stacksInView, setStacksInView] = useState(false);
+  const [selectedId, setSelectedId] = useState(defaultModelId);
+  const [tip, setTip] = useState<TipState>(null);
 
   const counts = useMemo(() => presetCounts(props.fields), [props.fields]);
 
-  const model = getModelById(modelId);
+  const rows = useMemo(() => {
+    const astra = getModelById("gpt-6.3-astra");
+    const astraBill = billFor(
+      astra,
+      counts,
+      props.replyTokens,
+      props.requestsPerDay,
+    );
+    const astraTotal =
+      astraBill.parts.system.usd +
+      astraBill.parts.examples.usd +
+      astraBill.parts.user.usd +
+      astraBill.parts.reply.usd;
 
-  const bill = useMemo(
-    () =>
-      billFor(model, counts, props.replyTokens, props.requestsPerDay),
-    [model, counts, props.replyTokens, props.requestsPerDay],
+    const rowData = ROW_ORDER.map((id) => {
+      const model = getModelById(id);
+      const bill = billFor(
+        model,
+        counts,
+        props.replyTokens,
+        props.requestsPerDay,
+      );
+      const totalUsd =
+        bill.parts.system.usd +
+        bill.parts.examples.usd +
+        bill.parts.user.usd +
+        bill.parts.reply.usd;
+      const stripPct =
+        astraTotal > 0 ? (totalUsd / astraTotal) * 100 : 0;
+      return { id, model, bill, stripPct };
+    });
+
+    return rowData;
+  }, [counts, props.replyTokens, props.requestsPerDay]);
+
+  const selected = useMemo(
+    () => rows.find((r) => r.id === selectedId) ?? rows[2],
+    [rows, selectedId],
   );
 
-  const maxPartUsd = useMemo(() => {
-    const { system, examples, user, reply } = bill.parts;
-    return Math.max(system.usd, examples.usd, user.usd, reply.usd);
-  }, [bill.parts]);
+  const clearTip = useCallback(() => setTip(null), []);
 
-  const blocksByPart = useMemo(() => {
-    const { system, examples, user, reply } = bill.parts;
-    return {
-      system: blockCount(system.usd, maxPartUsd),
-      examples: blockCount(examples.usd, maxPartUsd),
-      user: blockCount(user.usd, maxPartUsd),
-      reply: blockCount(reply.usd, maxPartUsd),
-    };
-  }, [bill.parts, maxPartUsd]);
+  const onPointerMove = useCallback(
+    (e: PointerEvent<HTMLDivElement>) => {
+      if (typeof window !== "undefined" && window.matchMedia("(hover: none)").matches) {
+        return;
+      }
+      const seg = (e.target as HTMLElement).closest("[data-seg]");
+      if (!seg) {
+        setTip(null);
+        return;
+      }
+      const modelId = seg.getAttribute("data-model");
+      const part = seg.getAttribute("data-part") as PartKey | null;
+      if (!modelId || !part || !PART_LABEL[part]) {
+        setTip(null);
+        return;
+      }
+      const row = rows.find((r) => r.id === modelId);
+      if (!row) {
+        setTip(null);
+        return;
+      }
+      const rect = seg.getBoundingClientRect();
+      const gap = 8;
+      const aboveY = rect.top - gap;
+      const below = aboveY < gap;
+      const y = below ? rect.bottom + gap : rect.top - gap;
+      let x = rect.left + rect.width / 2;
+      const pad = 8;
+      x = Math.min(Math.max(x, pad), window.innerWidth - pad);
+      const inr = row.bill.parts[part].inr;
+      setTip({
+        x,
+        y,
+        below,
+        text: `${PART_LABEL[part]} · ${INR_FORMAT.format(inr)} /mo`,
+      });
+    },
+    [rows],
+  );
 
-  const tokenCount = (part: PartKey) =>
-    part === "reply" ? props.replyTokens : counts[part];
+  useEffect(() => {
+    const onScroll = () => clearTip();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [clearTip]);
 
-  const dayLabel = new Intl.NumberFormat("en-IN").format(props.requestsPerDay);
   return (
     <MotionConfig reducedMotion="user">
       <noscript>
-        <style>{`.mg-block{opacity:1!important;transform:none!important}`}</style>
+        <style>{`.rk-fill{transform:none!important}`}</style>
       </noscript>
-      <section id="how" className="mg-section">
+      <section id="how" className="rk-section">
         <Container>
-          <div className="mg-grid">
-            <div className="mg-left">
-              <h2 className="mg-h2">Where the money goes</h2>
-              <p className="mg-lede">
-                Your prompt is cheap. The answer isn&apos;t.
-              </p>
-            </div>
+          <h2 className="rk-h2">Where the money goes</h2>
+          <p className="rk-lede">
+            The reply is most of the bill, on every model.
+          </p>
 
-            <div className="mg-right">
-              <div className="mg-keys">
-                <ModelKeys
-                  value={modelId}
-                  onChange={setModelId}
-                  ids={HERO_MODEL_IDS}
-                />
-              </div>
-
-              <NumberFlowGroup>
-                <div className="mg-card">
-                  <div className="mg-reply-share">
-                    <NumberFlow
-                      value={bill.replyShare}
-                      locales="en-IN"
-                      format={PCT_FORMAT}
-                      animated={!reduced}
-                      className="mg-reply-pct mg-fig font-mono font-medium tabular-nums text-rep"
-                    />
-                    <span className="mg-reply-phrase">
-                      of the bill is the reply
+          <motion.div
+            className="rk-rows"
+            initial={reduced ? false : "hidden"}
+            whileInView={reduced ? undefined : "shown"}
+            viewport={{ once: true, amount: 0.3 }}
+            variants={rowsVariants}
+            onPointerMove={onPointerMove}
+            onPointerLeave={clearTip}
+          >
+            {rows.map((row) => {
+              const pressed = selectedId === row.id;
+              return (
+                <motion.button
+                  key={row.id}
+                  type="button"
+                  className="rk-row"
+                  data-pressed={pressed ? "" : undefined}
+                  aria-pressed={pressed}
+                  variants={rowVariants}
+                  onClick={() => setSelectedId(row.id)}
+                >
+                  <div className="rk-row-ident">
+                    <span className="rk-model-name">{row.model.name}</span>
+                    <span className="rk-model-total font-mono tabular-nums">
+                      {INR_FORMAT.format(row.bill.total)}
                     </span>
                   </div>
 
-                  <motion.div
-                    className="mg-stacks"
-                    initial={reduced ? false : "hidden"}
-                    whileInView={reduced ? undefined : "shown"}
-                    viewport={{ once: true, amount: 0.35 }}
-                    variants={stackGridVariants}
-                    onViewportEnter={() => {
-                      if (!reduced) setStacksInView(true);
-                    }}
-                  >
-                    {PART_KEYS.map((part) => (
-                      <StackColumn
-                        key={part}
-                        part={part}
-                        count={blocksByPart[part]}
-                        reduced={reduced}
-                        stacksRevealed={stacksInView}
-                      />
-                    ))}
-                  </motion.div>
-                </div>
+                  <div className="rk-strip">
+                    <motion.div
+                      className="rk-fill"
+                      variants={fillVariants}
+                      style={{
+                        width: `${row.stripPct}%`,
+                        transformOrigin: "left",
+                      }}
+                    >
+                      {PART_KEYS.map((part) => (
+                        <span
+                          key={part}
+                          className={`rk-seg ${SEG_CLASS[part]}`}
+                          data-seg=""
+                          data-model={row.id}
+                          data-part={part}
+                          style={{ flexGrow: row.bill.parts[part].usd }}
+                        />
+                      ))}
+                    </motion.div>
+                  </div>
 
-                <div className="mg-labels">
-                  {PART_KEYS.map((part) => (
-                    <div key={part} className="mg-label-col">
-                      <p className="mg-label-name">{PART_LABEL[part]}</p>
-                      <p className="mg-label-tokens">
-                        {tokenCount(part)} tokens
-                      </p>
-                      <NumberFlow
-                        value={bill.parts[part].inr}
-                        locales="en-IN"
-                        format={INR_FORMAT}
-                        animated={!reduced}
-                        className="mg-label-inr mg-fig font-mono font-medium tabular-nums"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </NumberFlowGroup>
+                  <div className="rk-share font-mono tabular-nums">
+                    {PCT_FORMAT.format(row.bill.replyShare)}
+                  </div>
+                </motion.button>
+              );
+            })}
+          </motion.div>
 
-              <p className="mg-footnote">
-                Stack height shows monthly cost on {model.name}. {dayLabel}{" "}
-                requests a day.
-              </p>
-            </div>
-          </div>
+          <p className="rk-breakdown">
+            <span className="rk-breakdown-model">{selected.model.name}</span>
+            {PART_KEYS.map((part) => (
+              <span key={part} className="rk-breakdown-item">
+                <span
+                  className={`rk-swatch ${SEG_CLASS[part]}`}
+                  aria-hidden
+                />
+                <span className="rk-breakdown-part">{PART_LABEL[part]}</span>
+                <span className="rk-breakdown-inr font-mono tabular-nums">
+                  {INR_FORMAT.format(selected.bill.parts[part].inr)}
+                </span>
+              </span>
+            ))}
+          </p>
         </Container>
       </section>
+
+      <AnimatePresence>
+        {tip ? (
+          <motion.div
+            className="rk-tip"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.08 }}
+            style={{
+              left: tip.x,
+              top: tip.y,
+              transform: `translate(-50%, ${tip.below ? "0" : "-100%"})`,
+            }}
+          >
+            {tip.text}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </MotionConfig>
   );
 }

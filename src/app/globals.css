@@ -517,244 +517,260 @@ button.hx-fold:hover {
   }
 }
 
-/* mg- : Where the money goes */
-.mg-section {
+/* rk- : Where the money goes (ranked strips) */
+.rk-section {
   border-top: 1px solid var(--color-hair);
   padding-top: 96px;
   padding-bottom: 120px;
 }
 
-.mg-grid {
-  display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 56px;
-  align-items: start;
-}
-
-.mg-h2 {
+.rk-h2 {
   margin: 0;
   font-size: 40px;
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.035em;
   color: var(--color-fg);
-  text-wrap: balance;
 }
 
-.mg-lede {
+.rk-lede {
   margin: 16px 0 0;
-  max-width: 380px;
   font-size: 19px;
   line-height: 1.5;
   color: var(--color-muted);
 }
 
-.mg-right {
-  min-width: 0;
-}
-
-.mg-keys {
-  margin-bottom: 20px;
-}
-
-.mg-keys .hx-key {
-  flex-shrink: 0;
-}
-
-.mg-card {
-  background: var(--color-card);
-  border: 1px solid var(--color-hair);
-  border-radius: 20px;
-  padding: 32px 32px 28px;
-}
-
-.mg-reply-share {
+.rk-rows {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: baseline;
+  flex-direction: column;
   gap: 12px;
-}
-
-.mg-reply-pct {
-  font-size: 56px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--color-rep);
-}
-
-.mg-reply-phrase {
-  font-size: 17px;
-  line-height: 1.5;
-  color: var(--color-muted);
-}
-
-.mg-stacks {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  align-items: end;
-  height: 428px;
-  margin-top: 28px;
-}
-
-.mg-col {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-start;
-  gap: 4px;
-  height: 100%;
+  margin-top: 48px;
   min-width: 0;
 }
 
-.mg-block {
-  display: block;
+.rk-row {
+  display: grid;
+  grid-template-columns: 200px 1fr 120px;
+  align-items: center;
+  column-gap: 24px;
   width: 100%;
-  height: 14px;
-  border-radius: 8px;
-  flex: none;
+  height: 64px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: background-color 150ms;
 }
 
-.mg-block--sys {
-  background: var(--color-sys);
+.rk-row[data-pressed] {
+  background: var(--color-raised);
 }
 
-.mg-block--ex {
-  background: var(--color-ex);
+@media (hover: hover) {
+  .rk-row:not([data-pressed]):hover {
+    background: color-mix(in srgb, var(--color-raised) 50%, transparent);
+  }
 }
 
-.mg-block--usr {
-  background: var(--color-usr);
-}
-
-.mg-block--rep {
-  background: var(--color-rep);
-}
-
-.mg-fig {
-  font-variant-numeric: tabular-nums;
-}
-
-.mg-fig number-flow-react::part(group) {
-  margin-inline: -0.12em;
-  letter-spacing: 0;
-}
-
-.mg-fig number-flow-react::part(symbol) {
-  margin-right: -0.06em;
-}
-
-.mg-labels {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-top: 18px;
-  padding: 0 33px;
-}
-
-.mg-label-col {
+.rk-row-ident {
   min-width: 0;
 }
 
-.mg-label-name {
-  margin: 0;
-  font-size: 16px;
+.rk-model-name {
+  display: block;
+  font-size: 17px;
   font-weight: 500;
+  line-height: 1.2;
   color: var(--color-fg);
 }
 
-.mg-label-tokens {
-  margin: 4px 0 0;
+.rk-model-total {
+  display: block;
+  margin-top: 3px;
   font-size: 15px;
   color: var(--color-muted);
 }
 
-.mg-label-inr {
-  display: block;
-  margin-top: 4px;
-  font-size: 17px;
-  line-height: 1.3;
-  color: var(--color-fg);
+.rk-strip {
+  min-width: 0;
+  width: 100%;
 }
 
-.mg-footnote {
-  margin: 16px 0 0;
-  padding: 0 33px;
-  font-size: 14px;
-  line-height: 1.45;
+.rk-fill {
+  display: flex;
+  gap: 3px;
+  height: 48px;
+  min-width: 0;
+}
+
+.rk-seg {
+  flex-basis: 0;
+  min-width: 8px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.rk-seg--sys {
+  background: var(--color-sys);
+}
+
+.rk-seg--ex {
+  background: var(--color-ex);
+}
+
+.rk-seg--usr {
+  background: var(--color-usr);
+}
+
+.rk-seg--rep {
+  background: var(--color-rep);
+}
+
+.rk-share {
+  justify-self: end;
+  font-size: 20px;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
+.rk-row[data-pressed] .rk-share {
+  color: var(--color-rep);
+}
+
+.rk-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  margin: 28px 0 0;
+  padding-left: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.rk-breakdown-model::after {
+  content: " ·";
+  color: var(--color-muted);
+}
+
+.rk-breakdown-model {
+  color: var(--color-muted);
+}
+
+.rk-breakdown-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rk-swatch {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.rk-breakdown-part {
+  margin-right: -2px;
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+.rk-breakdown-inr {
+  margin-left: -2px;
+  color: var(--color-muted);
+}
+
+.rk-tip {
+  position: fixed;
+  z-index: 50;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-bg);
+  background: var(--color-fg);
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @media (max-width: 900px) {
-  .mg-section {
+  .rk-section {
     padding-top: 64px;
     padding-bottom: 80px;
   }
 
-  .mg-grid {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .mg-h2 {
+  .rk-h2 {
     font-size: 32px;
   }
 
-  .mg-lede {
-    max-width: none;
+  .rk-lede {
     font-size: 17px;
   }
 
-  .mg-keys {
-    margin-bottom: 16px;
-  }
-
-  .mg-card {
-    padding: 24px 16px 20px;
-  }
-
-  .mg-reply-pct {
-    font-size: 40px;
-  }
-
-  .mg-reply-phrase {
-    font-size: 15px;
-  }
-
-  .mg-stacks {
-    height: 268px;
-    gap: 10px;
-    margin-top: 20px;
-  }
-
-  .mg-col {
-    gap: 3px;
-  }
-
-  .mg-block {
-    height: 8px;
-    border-radius: 4px;
-  }
-
-  .mg-labels {
+  .rk-rows {
+    margin-top: 32px;
     gap: 8px;
-    padding: 0 17px;
   }
 
-  .mg-label-name {
+  .rk-row {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    row-gap: 10px;
+    height: auto;
+    padding: 12px;
+  }
+
+  .rk-row-ident {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rk-model-name {
+    font-size: 16px;
+  }
+
+  .rk-model-total {
+    margin-top: 0;
     font-size: 14px;
   }
 
-  .mg-label-tokens {
-    font-size: 13px;
+  .rk-share {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    font-size: 17px;
   }
 
-  .mg-label-inr {
-    font-size: 15px;
+  .rk-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
-  .mg-footnote {
-    padding: 0 17px;
+  .rk-fill {
+    height: 32px;
+    gap: 2px;
+  }
+
+  .rk-seg {
+    min-width: 6px;
+    height: 32px;
+    border-radius: 6px;
+  }
+
+  .rk-breakdown {
+    gap: 10px 20px;
+    font-size: 14px;
   }
 }
 
