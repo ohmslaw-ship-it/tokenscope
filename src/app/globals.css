@@ -1171,29 +1171,36 @@ button.hx-fold:hover {
 }
 
 .cl-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   transition:
     stroke 150ms,
-    stroke-width 150ms;
+    opacity 150ms;
 }
 
 .cl-line--cliff {
-  stroke: var(--color-muted);
-  stroke-width: 2;
+  stroke: var(--color-faint);
+  stroke-width: 1.5;
+  opacity: 1;
 }
 
 .cl-line--flat {
   stroke: var(--color-faint);
   stroke-width: 1.5;
+  opacity: 0.6;
 }
 
 .cl-line[data-selected] {
   stroke: var(--color-rep);
   stroke-width: 3;
+  opacity: 1;
 }
 
 @media (hover: hover) {
   .cl-line[data-hover]:not([data-selected]) {
-    stroke: var(--color-fg);
+    stroke: var(--color-muted);
+    opacity: 1;
   }
 }
 
@@ -1214,29 +1221,6 @@ button.hx-fold:hover {
   fill: var(--color-rep);
   stroke: var(--color-band);
   stroke-width: 2;
-}
-
-.cl-cliff-label {
-  fill: var(--color-rep);
-  font-family: var(--font-mono);
-  paint-order: stroke;
-  stroke: var(--color-band);
-  stroke-width: 4px;
-}
-
-.cl-end-label {
-  fill: var(--color-muted);
-  cursor: pointer;
-}
-
-.cl-end-label[data-selected] {
-  fill: var(--color-rep);
-  font-weight: 500;
-}
-
-.cl-connector {
-  stroke: var(--color-faint);
-  stroke-width: 1;
 }
 
 .cl-slider {
@@ -1414,6 +1398,16 @@ button.hx-fold:hover {
 
 .cl-notes p + p {
   margin-top: 4px;
+}
+
+@media (scripting: none) {
+  .cl-grid,
+  .cl-read,
+  .cl-plot,
+  .cl-list {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 @media (max-width: 900px) {
