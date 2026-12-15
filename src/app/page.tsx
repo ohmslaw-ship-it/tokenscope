@@ -1,6 +1,7 @@
 import { Hero } from "@/components/landing/Hero";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { ContextCliff } from "@/components/landing/ContextCliff";
+import { SiteFooter } from "@/components/landing/SiteFooter";
 import { WhereMoneyGoes } from "@/components/landing/WhereMoneyGoes";
 import { getHeroPreset } from "@/lib/heroPreset";
 
@@ -15,6 +16,7 @@ export default function Home() {
         <WhereMoneyGoes {...heroPreset} />
         <ContextCliff />
       </main>
+      <SiteFooter />
     </>
   );
 }

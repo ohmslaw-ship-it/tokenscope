@@ -1,7 +1,6 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -297,10 +296,6 @@ export function ContextCliff() {
             })}
           </div>
         </div>
-
-        <Link href="/app" className="cl-more">
-          Try your own prompt →
-        </Link>
 
         <div className="cl-notes">
           <p>
