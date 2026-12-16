@@ -100,18 +100,21 @@ export function FooterLiveLine() {
       <span className="ft-live-n" style={hidden}>
         {nDisplay}
       </span>{" "}
-      tokens. Reading it costs {MODEL_SHORT}{" "}
-      {priceParts ? (
-        <>
-          <span className="ft-rs">{priceParts.symbol}</span>
-          <span className="ft-live-p">{priceParts.rest}</span>
-        </>
-      ) : (
-        <span className="ft-live-p" style={hidden}>
-          ₹0.000
-        </span>
-      )}
-      .
+      tokens. Reading it costs{" "}
+      <span className="ft-live-keep">
+        {MODEL_SHORT}{" "}
+        {priceParts ? (
+          <>
+            <span className="ft-rs">{priceParts.symbol}</span>
+            <span className="ft-live-p">{priceParts.rest}</span>
+          </>
+        ) : (
+          <span className="ft-live-p" style={hidden}>
+            ₹0.000
+          </span>
+        )}
+        .
+      </span>
     </p>
   );
 }

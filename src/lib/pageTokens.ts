@@ -1,9 +1,10 @@
 const SKIP_TAGS = new Set([
-  "SCRIPT",
-  "STYLE",
-  "NOSCRIPT",
-  "TEMPLATE",
-  "SVG",
+  "script",
+  "style",
+  "noscript",
+  "template",
+  "svg",
+  "math",
 ]);
 
 function isHidden(el: Element): boolean {
@@ -31,11 +32,12 @@ function walk(node: Node, parts: string[]): void {
   if (node.nodeType !== Node.ELEMENT_NODE) return;
 
   const el = node as HTMLElement;
-  if (SKIP_TAGS.has(el.tagName)) return;
+  const tag = el.tagName.toLowerCase();
+  if (SKIP_TAGS.has(tag)) return;
   if (el.hasAttribute("data-ft-live")) return;
   if (isHidden(el)) return;
 
-  if (el.tagName === "BR") {
+  if (tag === "br") {
     parts.push("\n");
     return;
   }

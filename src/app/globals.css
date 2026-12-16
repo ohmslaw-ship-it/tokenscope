@@ -1486,6 +1486,11 @@ button.hx-fold:hover {
   color: var(--color-muted);
   min-height: 23px;
   font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+
+.ft-live-keep {
+  white-space: nowrap;
 }
 
 .ft-rs {
@@ -1575,5 +1580,11 @@ button.hx-fold:hover {
   .ft-meta-links {
     flex-wrap: wrap;
     gap: 12px 24px;
+  }
+}
+
+@media (scripting: none) {
+  .ft-live {
+    display: none;
   }
 }
