@@ -22,17 +22,14 @@ import {
   monthlyCostInr,
 } from "@/lib/cost";
 import { HERO_MODEL_IDS } from "@/lib/heroBill";
+import {
+  MODEL_SHORT_LABEL,
+  setSelectedModelId,
+  shortModelLabel,
+  useSelectedModelId,
+} from "@/lib/selectedModelStore";
 
 const MODEL_IDS: string[] = [...HERO_MODEL_IDS];
-
-const SHORT_LABEL: Record<string, string> = {
-  "gpt-6.3-astra": "Astra",
-  "claude-opus-5-5": "Opus 5.5",
-  "gpt-6.2-sol": "Sol",
-  "grok-4.7": "Grok 4.7",
-  "gemini-4-hydrogen": "Hydrogen",
-  "gpt-6-luna": "Luna",
-};
 
 const INR_FORMAT = {
   style: "currency" as const,
@@ -49,8 +46,6 @@ const TOKEN_MIN = 1_000;
 const TOKEN_MAX = 400_000;
 const TOKEN_STEP = 1_000;
 const DEFAULT_TOKENS = 120_000;
-const DEFAULT_SELECTED = "gpt-6.2-sol";
-
 const WIDE_BREAK = 560;
 
 const MARGINS_WIDE = { left: 92, right: 88, top: 36, bottom: 34 };
@@ -143,7 +138,7 @@ function costAtTokens(model: ModelDefinition, tokens: number): number {
 export function ContextCliff() {
   const reduced = usePrefersReducedMotion();
   const [tokens, setTokens] = useState(DEFAULT_TOKENS);
-  const [selectedId, setSelectedId] = useState(DEFAULT_SELECTED);
+  const selectedId = useSelectedModelId();
   const [plotWidth, setPlotWidth] = useState(720);
   const plotRef = useRef<HTMLDivElement>(null);
 
@@ -162,7 +157,7 @@ export function ContextCliff() {
     () => getModelById(selectedId),
     [selectedId],
   );
-  const selectedShort = SHORT_LABEL[selectedId] ?? selectedModel.name;
+  const selectedShort = shortModelLabel(selectedId);
   const selectedCost = useMemo(
     () => costAtTokens(selectedModel, tokens),
     [selectedModel, tokens],
@@ -244,7 +239,7 @@ export function ContextCliff() {
               width={plotWidth}
               tokens={tokens}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={setSelectedModelId}
             />
 
             <div className="cl-slider">
@@ -275,7 +270,7 @@ export function ContextCliff() {
                   className="cl-item"
                   aria-pressed={pressed}
                   data-pressed={pressed ? "" : undefined}
-                  onClick={() => setSelectedId(id)}
+                  onClick={() => setSelectedModelId(id)}
                 >
                   <span
                     className={
@@ -287,7 +282,7 @@ export function ContextCliff() {
                     }
                     aria-hidden
                   />
-                  <span className="cl-item-name">{SHORT_LABEL[id]}</span>
+                  <span className="cl-item-name">{MODEL_SHORT_LABEL[id]}</span>
                   <span className="cl-item-inr font-mono tabular-nums">
                     <Rupees value={monthly} />
                   </span>

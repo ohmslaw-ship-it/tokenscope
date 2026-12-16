@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import {
-  defaultModelId,
-  FX_INR_PER_USD,
-  getModelById,
-} from "@/data/models";
+import { FX_INR_PER_USD, getModelById } from "@/data/models";
 import { collectVisibleText } from "@/lib/pageTokens";
-
-const MODEL = getModelById(defaultModelId);
-const MODEL_SHORT =
-  MODEL.name.replace(/^GPT-6\.2\s+/i, "").trim() || "Sol";
-const INPUT_PRICE_PER_M = MODEL.inputPricePerM;
+import {
+  shortModelLabel,
+  useSelectedModelId,
+} from "@/lib/selectedModelStore";
 
 const INR_PRICE = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -23,10 +18,8 @@ const INR_PRICE = new Intl.NumberFormat("en-IN", {
 
 type Result = { n: number; inr: number };
 
-function priceInr(tokenCount: number): number {
-  return (
-    (tokenCount * INPUT_PRICE_PER_M) / 1_000_000 * FX_INR_PER_USD
-  );
+function priceInr(tokenCount: number, inputPricePerM: number): number {
+  return (tokenCount * inputPricePerM) / 1_000_000 * FX_INR_PER_USD;
 }
 
 function formatRupeeParts(inr: number): { symbol: string; rest: string } {
@@ -37,22 +30,32 @@ function formatRupeeParts(inr: number): { symbol: string; rest: string } {
   return { symbol: "", rest: formatted };
 }
 
-async function measure(): Promise<Result | null> {
+async function measure(inputPricePerM: number): Promise<Result | null> {
   const mod = await import("gpt-tokenizer/encoding/o200k_base");
   const text = collectVisibleText(document.body);
   const n = mod.encode(text).length;
-  return { n, inr: priceInr(n) };
+  return { n, inr: priceInr(n, inputPricePerM) };
 }
 
 export function FooterLiveLine() {
+  const selectedId = useSelectedModelId();
+  const model = getModelById(selectedId);
+  const modelShort = shortModelLabel(selectedId);
+  const inputPricePerMRef = useRef(model.inputPricePerM);
+
   const [result, setResult] = useState<Result | null>(null);
+  const skipSelectionRemeasureRef = useRef(true);
+
+  useEffect(() => {
+    inputPricePerMRef.current = model.inputPricePerM;
+  }, [model.inputPricePerM]);
 
   useEffect(() => {
     let cancelled = false;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const run = () => {
-      void measure().then((r) => {
+      void measure(inputPricePerMRef.current).then((r) => {
         if (!cancelled && r) setResult(r);
       });
     };
@@ -90,6 +93,23 @@ export function FooterLiveLine() {
     };
   }, []);
 
+  useEffect(() => {
+    if (skipSelectionRemeasureRef.current) {
+      skipSelectionRemeasureRef.current = false;
+      return;
+    }
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      void measure(inputPricePerMRef.current).then((r) => {
+        if (!cancelled && r) setResult(r);
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [selectedId]);
+
   const hidden = result ? undefined : { visibility: "hidden" as const };
   const nDisplay = result ? result.n.toLocaleString("en-IN") : "000";
   const priceParts = result ? formatRupeeParts(result.inr) : null;
@@ -102,7 +122,7 @@ export function FooterLiveLine() {
       </span>{" "}
       tokens. Reading it costs{" "}
       <span className="ft-live-keep">
-        {MODEL_SHORT}{" "}
+        {modelShort}{" "}
         {priceParts ? (
           <>
             <span className="ft-rs">{priceParts.symbol}</span>

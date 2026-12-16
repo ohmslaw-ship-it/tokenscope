@@ -12,13 +12,13 @@ import {
 } from "react";
 
 import { Container } from "@/components/landing/Container";
-import {
-  defaultModelId,
-  getModelById,
-  type ModelDefinition,
-} from "@/data/models";
+import { getModelById, type ModelDefinition } from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
+import {
+  setSelectedModelId,
+  useSelectedModelId,
+} from "@/lib/selectedModelStore";
 import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 
 const STRIP_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -210,7 +210,7 @@ function RankedRow({
 
 export function WhereMoneyGoes(props: HeroPreset) {
   const reduced = usePrefersReducedMotion();
-  const [selectedId, setSelectedId] = useState(defaultModelId);
+  const selectedId = useSelectedModelId();
   const [tip, setTip] = useState<TipState>(null);
 
   const counts = useMemo(() => presetCounts(props.fields), [props.fields]);
@@ -332,7 +332,7 @@ export function WhereMoneyGoes(props: HeroPreset) {
                 key={row.id}
                 row={row}
                 pressed={selectedId === row.id}
-                onSelect={() => setSelectedId(row.id)}
+                onSelect={() => setSelectedModelId(row.id)}
               />
             ))}
           </motion.div>
