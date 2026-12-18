@@ -401,14 +401,14 @@ export function Editor({
               tokens
             </span>
             {!live.edited ? (
-              <span className="hx-fold-hint hidden text-[13px] text-muted group-hover:inline">
+              <span className="hx-fold-hint hx-edit-hint hidden text-[13px] text-muted group-hover:inline">
                 click to edit
               </span>
             ) : null}
             {live.edited ? (
               <button
                 type="button"
-                className="ml-auto text-[14px] text-muted underline"
+                className="hx-done ml-auto text-[14px] text-muted underline"
                 onClick={() => live.reset()}
               >
                 Reset
@@ -465,7 +465,7 @@ export function Editor({
         <div className="hx-row-body">
           <div className="hx-slab-wrap">
             <div className="hx-slab" data-slab="">
-              <div className="flex items-baseline justify-between font-mono text-[13.5px] font-medium">
+              <div className="hx-slab-top flex items-baseline justify-between font-mono text-[13.5px] font-medium">
                 <span className="text-rep">
                   reply · {replyTokens} tokens
                 </span>
@@ -477,9 +477,9 @@ export function Editor({
                   locales="en-IN"
                   format={INR_FORMAT}
                   animated={animated}
-                  className="hx-fig font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-rep max-[900px]:text-[34px]"
+                  className="hx-fig hx-slab-fig font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-rep max-[900px]:text-[34px]"
                 />
-                <div className="text-right font-mono text-[13.5px] font-medium">
+                <div className="hx-slab-side text-right font-mono text-[13.5px] font-medium">
                   <div className="text-fg">{replyPct}% of the bill</div>
                   <div className="text-muted">{model.name}</div>
                 </div>

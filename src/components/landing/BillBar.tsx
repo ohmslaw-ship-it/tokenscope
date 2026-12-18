@@ -182,7 +182,7 @@ export function BillBar({
             ) : null}
           </div>
         ))}
-        <p className="ml-auto w-full text-[14px] text-muted min-[901px]:ml-auto min-[901px]:w-auto">
+        <p className="hx-price-note ml-auto w-full text-[14px] text-muted min-[901px]:ml-auto min-[901px]:w-auto">
           Prices as of {PRICES_AS_OF} · ₹{FX_INR_PER_USD.toFixed(2)} to the
           dollar
         </p>

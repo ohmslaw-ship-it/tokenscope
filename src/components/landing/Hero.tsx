@@ -104,10 +104,10 @@ export function Hero(props: HeroPreset) {
               transition={{ duration: 0.5, ease: INTRO_EASE }}
             >
               <motion.div className="max-[900px]:order-1">
-                <h1 className="text-[40px] font-medium leading-[1.03] tracking-[-0.04em] text-balance text-fg min-[901px]:text-[56px]">
+                <h1 className="hx-h1 text-[40px] font-medium leading-[1.03] tracking-[-0.04em] text-balance text-fg min-[901px]:text-[56px]">
                   See what your prompt really costs.
                 </h1>
-                <p className="mt-4 max-w-[440px] text-base leading-normal text-muted min-[901px]:text-[17px] min-[901px]:leading-[1.5]">
+                <p className="hx-sub mt-4 max-w-[440px] text-base leading-normal text-muted min-[901px]:text-[17px] min-[901px]:leading-[1.5]">
                   Tokenscope shows what a prompt really costs per month, part by
                   part, across the models you would actually use.
                 </p>
@@ -120,10 +120,10 @@ export function Hero(props: HeroPreset) {
                     locales="en-IN"
                     format={INR_FORMAT}
                     animated={!reduced}
-                    className="hx-fig font-mono text-[54px] font-medium leading-none tracking-[-0.06em] whitespace-nowrap text-fg min-[901px]:text-[64px]"
+                    className="hx-fig hx-bill font-mono text-[54px] font-medium leading-none tracking-[-0.06em] whitespace-nowrap text-fg min-[901px]:text-[64px]"
                   />
                 </NumberFlowGroup>
-                <p className="mt-3 text-[15px] text-muted">
+                <p className="hx-bill-sub mt-3 text-[15px] text-muted">
                   per month on{" "}
                   <span className="font-medium text-fg">{model.name}</span> ·{" "}
                   {dayLabel} requests a day
@@ -136,7 +136,7 @@ export function Hero(props: HeroPreset) {
                   onChange={setModelIdWithKind}
                   ids={HERO_MODEL_IDS}
                 />
-                <p className="hx-fold-hint mt-1.5 font-mono text-[13px] text-muted opacity-70 max-[900px]:hidden [@media(hover:none)]:hidden">
+                <p className="hx-fold-hint hx-keys-hint mt-1.5 font-mono text-[13px] text-muted opacity-70 max-[900px]:hidden [@media(hover:none)]:hidden">
                   press 1–6 to switch
                 </p>
               </motion.div>

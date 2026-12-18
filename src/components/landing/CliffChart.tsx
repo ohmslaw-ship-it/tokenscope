@@ -28,6 +28,8 @@ const WIDE_BREAK = 560;
 const MARGINS_WIDE = { left: 92, right: 88, top: 36, bottom: 34 };
 const MARGINS_COMPACT = { left: 72, right: 12, top: 32, bottom: 30 };
 const H_WIDE = 400;
+const H_1600 = 480;
+const H_2200 = 520;
 const H_COMPACT = 300;
 
 const Y_GRID_VALUES = [
@@ -93,6 +95,8 @@ function marginsFor(width: number) {
 }
 
 function heightFor(width: number) {
+  if (width >= 1000) return H_2200;
+  if (width >= 900) return H_1600;
   return width >= WIDE_BREAK ? H_WIDE : H_COMPACT;
 }
 
@@ -163,7 +167,7 @@ export function CliffChart({
   const x1 = width - m.right;
   const yTop = m.top;
   const yBot = H - m.bottom;
-  const fontSize = wide ? 13 : 12;
+  const fontSize = width >= 1000 ? 15 : width >= 900 ? 14 : wide ? 13 : 12;
 
   const selectedModel = getModelById(selectedId);
   const selectedCost = monthlyCostInr(
