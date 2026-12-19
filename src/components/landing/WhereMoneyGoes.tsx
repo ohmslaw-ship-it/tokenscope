@@ -119,7 +119,7 @@ function Row({
   useEffect(() => {
     const el = fillRef.current;
     if (!el) return;
-    const update = () => setTight(el.getBoundingClientRect().width < 40);
+    const update = () => setTight(el.offsetWidth < 40);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
