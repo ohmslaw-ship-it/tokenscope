@@ -2,13 +2,10 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
-import { useMemo } from "react";
 
-import { getModelById } from "@/data/models";
 import {
   FX_INR_PER_USD,
   PRICES_AS_OF,
-  billFor,
   type BillResult,
 } from "@/lib/heroBill";
 
@@ -38,49 +35,11 @@ const INR_FORMAT = {
 
 type BillBarProps = {
   bill: BillResult;
-  maxUsd: number;
-  counts: {
-    system: number;
-    examples: number;
-    user: number;
-    input: number;
-  };
-  replyTokens: number;
-  requestsPerDay: number;
   animated: boolean;
   changeKind: "model" | "text";
 };
 
-function clampPct(n: number): number {
-  return Math.min(100, Math.max(0, n));
-}
-
-export function BillBar({
-  bill,
-  maxUsd,
-  counts,
-  replyTokens,
-  requestsPerDay,
-  animated,
-  changeKind,
-}: BillBarProps) {
-  const sumUsd =
-    bill.parts.system.usd +
-    bill.parts.examples.usd +
-    bill.parts.user.usd +
-    bill.parts.reply.usd;
-  const pct = maxUsd > 0 ? clampPct((sumUsd / maxUsd) * 100) : 0;
-
-  const astraTotal = useMemo(() => {
-    const astra = getModelById("gpt-6.3-astra");
-    return billFor(astra, counts, replyTokens, requestsPerDay).total;
-  }, [counts, replyTokens, requestsPerDay]);
-
-  const widthTransition =
-    changeKind === "model"
-      ? { type: "tween" as const, duration: 0.6, ease: MODEL_EASE }
-      : { type: "tween" as const, duration: 0.2, ease: "easeOut" as const };
-
+export function BillBar({ bill, animated, changeKind }: BillBarProps) {
   const growTransition =
     changeKind === "model"
       ? { duration: 0.6, ease: MODEL_EASE }
@@ -104,18 +63,11 @@ export function BillBar({
         };
 
   const replyPct = (bill.replyShare * 100).toFixed(1);
-  const hideEnd = pct > 80;
-  const hideScale = pct > 55;
 
   return (
     <NumberFlowGroup>
       <div className="hx-track">
-        <motion.div
-          className="hx-track-fill"
-          initial={{ width: `${pct}%` }}
-          animate={{ width: `${pct}%` }}
-          transition={widthTransition}
-        >
+        <div className="hx-track-fill">
           {SEGMENT_KEYS.map((key) => (
             <motion.div
               key={key}
@@ -136,28 +88,7 @@ export function BillBar({
               </span>
             </motion.div>
           ))}
-        </motion.div>
-        <motion.div
-          className="hx-track-end font-mono text-[15px] font-medium text-fg"
-          animate={{ opacity: hideEnd ? 0 : 1 }}
-          transition={{ duration: 0.15 }}
-          aria-hidden={hideEnd}
-        >
-          <NumberFlow
-            value={bill.total}
-            locales="en-IN"
-            format={INR_FORMAT}
-            animated={animated}
-            className="tabular-nums"
-            {...flowTiming}
-          />
-        </motion.div>
-        {!hideScale ? (
-          <div className="hx-track-scale max-[900px]:hidden">
-            full width · GPT-6.3 Astra ·{" "}
-            {new Intl.NumberFormat("en-IN", INR_FORMAT).format(astraTotal)}
-          </div>
-        ) : null}
+        </div>
       </div>
 
       <div className="hx-legend">

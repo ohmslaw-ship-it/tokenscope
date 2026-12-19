@@ -9,9 +9,13 @@ import { Container } from "@/components/landing/Container";
 import { Editor } from "@/components/landing/Editor";
 import { ModelKeys } from "@/components/landing/ModelKeys";
 import { useLiveTiles } from "@/components/landing/useLiveTiles";
-import { defaultModelId, getModelById } from "@/data/models";
+import { getModelById } from "@/data/models";
+import {
+  setSelectedModelId,
+  useSelectedModelId,
+} from "@/lib/selectedModelStore";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { billFor, HERO_MODEL_IDS, scaleMaxUsd } from "@/lib/heroBill";
+import { billFor, HERO_MODEL_IDS } from "@/lib/heroBill";
 import type { HeroPreset } from "@/lib/heroPreset";
 
 const INTRO_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -33,15 +37,18 @@ export function Hero(props: HeroPreset) {
   const live = useLiveTiles(props.fields);
   const { setText: liveSetText, ...liveRest } = live;
   const reduced = usePrefersReducedMotion();
-  const [modelId, setModelId] = useState(defaultModelId);
+  const modelId = useSelectedModelId();
   const [open, setOpen] = useState({ system: false, examples: false });
   const [editing, setEditing] = useState(false);
   const [changeKind, setChangeKind] = useState<"model" | "text">("model");
 
-  const setModelIdWithKind = useCallback((id: string) => {
+  const [seenModelId, setSeenModelId] = useState(modelId);
+  const modelChanged = seenModelId !== modelId;
+  if (modelChanged) {
+    setSeenModelId(modelId);
     setChangeKind("model");
-    setModelId(id);
-  }, []);
+  }
+  const barChangeKind = modelChanged ? "model" : changeKind;
 
   const setText = useCallback(
     (id: Parameters<typeof liveSetText>[0], text: string) => {
@@ -64,11 +71,11 @@ export function Hero(props: HeroPreset) {
       if (digit < "1" || digit > "6") return;
       const index = Number(digit) - 1;
       const id = HERO_MODEL_IDS[index];
-      if (id) setModelIdWithKind(id);
+      if (id) setSelectedModelId(id);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [setModelIdWithKind]);
+  }, []);
 
   const model = getModelById(modelId);
 
@@ -76,11 +83,6 @@ export function Hero(props: HeroPreset) {
     () =>
       billFor(model, liveRest.counts, props.replyTokens, props.requestsPerDay),
     [model, liveRest.counts, props.replyTokens, props.requestsPerDay],
-  );
-
-  const maxUsd = useMemo(
-    () => scaleMaxUsd(liveRest.counts, props.replyTokens, props.requestsPerDay),
-    [liveRest.counts, props.replyTokens, props.requestsPerDay],
   );
 
   const toggleOpen = useCallback((key: "system" | "examples") => {
@@ -133,7 +135,7 @@ export function Hero(props: HeroPreset) {
               <motion.div className="mt-[26px] min-[901px]:mt-[26px] max-[900px]:order-3">
                 <ModelKeys
                   value={modelId}
-                  onChange={setModelIdWithKind}
+                  onChange={setSelectedModelId}
                   ids={HERO_MODEL_IDS}
                 />
                 <p className="hx-fold-hint hx-keys-hint mt-1.5 font-mono text-[13px] text-muted opacity-70 max-[900px]:hidden [@media(hover:none)]:hidden">
@@ -172,12 +174,8 @@ export function Hero(props: HeroPreset) {
           >
             <BillBar
               bill={bill}
-              maxUsd={maxUsd}
-              counts={liveRest.counts}
-              replyTokens={props.replyTokens}
-              requestsPerDay={props.requestsPerDay}
               animated={!reduced}
-              changeKind={changeKind}
+              changeKind={barChangeKind}
             />
           </motion.div>
 

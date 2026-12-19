@@ -1,7 +1,6 @@
 import {
   FX_INR_PER_USD,
   PRICES_AS_OF,
-  getModelById,
   type ModelDefinition,
 } from "@/data/models";
 import {
@@ -103,18 +102,6 @@ export function billFor(
     },
     replyShare: p.replyShare,
   };
-}
-
-export function scaleMaxUsd(
-  counts: BillCounts,
-  replyTokens: number,
-  requestsPerDay: number,
-): number {
-  const astra = getModelById("gpt-6.3-astra");
-  const p = requestCostParts(astra, counts.input, replyTokens);
-  const inputUsd = monthlyUSD(p.inputUsd, requestsPerDay);
-  const replyUsd = monthlyUSD(p.outputUsd, requestsPerDay);
-  return inputUsd + replyUsd;
 }
 
 export function tokenCostInr(

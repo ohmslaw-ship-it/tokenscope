@@ -375,7 +375,7 @@ button.hx-fold:hover {
   display: flex;
   gap: 3px;
   height: 100%;
-  min-width: 33px;
+  width: 100%;
 }
 
 .hx-seg {
@@ -404,20 +404,6 @@ button.hx-fold:hover {
   .hx-seg-label {
     display: block;
   }
-}
-
-.hx-track-end {
-  flex: none;
-  margin-left: 14px;
-}
-
-.hx-track-scale {
-  position: absolute;
-  right: 18px;
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  color: var(--color-muted);
-  pointer-events: none;
 }
 
 .hx-legend {
@@ -496,10 +482,6 @@ button.hx-fold:hover {
   .hx-slab .hx-fig {
     font-size: 34px;
   }
-
-  .hx-track-scale {
-    display: none;
-  }
 }
 
 .hx-key:not([aria-checked="true"]):hover {
@@ -518,7 +500,7 @@ button.hx-fold:hover {
   }
 }
 
-/* rk- : Where the money goes (ranked strips) */
+/* rk- : Where the money goes (same prompt, six bills) */
 .rk-section {
   border-top: 1px solid var(--color-hair);
   padding-top: 96px;
@@ -541,47 +523,23 @@ button.hx-fold:hover {
   color: var(--color-muted);
 }
 
-.rk-rs {
-  margin-right: -0.08em;
-}
-
-.rk-cm {
-  margin-inline: -0.17em;
-  letter-spacing: 0;
-}
-
 .rk-rows {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   margin-top: 48px;
   min-width: 0;
 }
 
-.rk-head {
-  display: grid;
-  grid-template-columns: 200px 1fr 120px;
-  column-gap: 24px;
-  padding: 0 12px;
-  margin-bottom: 8px;
-}
-
-.rk-head-share {
-  grid-column: 3;
-  justify-self: end;
-  font-size: 14px;
-  color: var(--color-muted);
-}
-
 .rk-row {
   display: grid;
-  grid-template-columns: 200px 1fr 120px;
+  grid-template-columns: 200px minmax(0, 1fr) 176px;
   align-items: center;
-  column-gap: 24px;
+  column-gap: 28px;
   width: 100%;
-  height: 56px;
+  min-height: 72px;
   margin: 0;
-  padding: 0 12px;
+  padding: 12px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -602,26 +560,22 @@ button.hx-fold:hover {
   }
 }
 
-.rk-row-ident {
-  min-width: 0;
+.rk-row:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 2px;
 }
 
 .rk-model-name {
   display: block;
+  min-width: 0;
   font-size: 17px;
   font-weight: 500;
   line-height: 1.2;
   color: var(--color-fg);
 }
 
-.rk-model-total {
-  display: block;
-  margin-top: 3px;
-  font-size: 15px;
-  color: var(--color-muted);
-}
-
 .rk-strip {
+  display: block;
   min-width: 0;
   width: 100%;
 }
@@ -630,7 +584,9 @@ button.hx-fold:hover {
   display: flex;
   gap: 3px;
   height: 40px;
-  min-width: 0;
+  min-width: 6px;
+  overflow: hidden;
+  transform-origin: left;
 }
 
 .rk-fill--tight {
@@ -638,14 +594,15 @@ button.hx-fold:hover {
 }
 
 .rk-fill--tight .rk-seg {
+  min-width: 1px;
   border-radius: 2px;
 }
 
 .rk-seg {
   position: relative;
   flex-basis: 0;
-  min-width: 3px;
-  height: 40px;
+  min-width: 4px;
+  height: 100%;
   border-radius: 8px;
 }
 
@@ -671,15 +628,28 @@ button.hx-fold:hover {
   background: var(--color-rep);
 }
 
-.rk-share {
-  justify-self: end;
-  font-size: 20px;
-  font-weight: 500;
-  color: var(--color-muted);
+.rk-amount {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
-.rk-row[data-pressed] .rk-share {
-  color: var(--color-rep);
+.rk-total {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--color-fg);
+  white-space: nowrap;
+}
+
+.rk-total::part(symbol) {
+  margin-right: -0.08em;
+}
+
+.rk-total::part(group) {
+  margin-inline: -0.17em;
+  letter-spacing: 0;
 }
 
 .rk-breakdown {
@@ -687,7 +657,7 @@ button.hx-fold:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 28px;
-  margin: 28px 0 0;
+  margin: 24px 0 0;
   padding-left: 12px;
   font-size: 15px;
   line-height: 1.4;
@@ -740,6 +710,12 @@ button.hx-fold:hover {
   pointer-events: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .rk-fill {
+    transform: none !important;
+  }
+}
+
 @media (max-width: 900px) {
   .rk-section {
     padding-top: 64px;
@@ -754,46 +730,33 @@ button.hx-fold:hover {
     font-size: 17px;
   }
 
-  .rk-head {
-    display: none;
-  }
-
   .rk-rows {
     margin-top: 32px;
-    gap: 8px;
+    gap: 4px;
   }
 
   .rk-row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
-    row-gap: 8px;
-    height: auto;
-    padding: 10px 12px;
-  }
-
-  .rk-row-ident {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 10px;
-    grid-column: 1;
-    grid-row: 1;
+    row-gap: 10px;
+    min-height: 0;
+    padding: 12px;
   }
 
   .rk-model-name {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
     font-size: 16px;
   }
 
-  .rk-model-total {
-    margin-top: 0;
-    font-size: 14px;
-  }
-
-  .rk-share {
+  .rk-amount {
     grid-column: 2;
     grid-row: 1;
-    align-self: start;
-    font-size: 17px;
+  }
+
+  .rk-total {
+    font-size: 20px;
   }
 
   .rk-strip {
@@ -804,11 +767,11 @@ button.hx-fold:hover {
   .rk-fill {
     height: 32px;
     gap: 2px;
+    min-width: 6px;
   }
 
   .rk-seg {
-    min-width: 2px;
-    height: 32px;
+    min-width: 3px;
     border-radius: 6px;
   }
 
@@ -1617,20 +1580,15 @@ button.hx-fold:hover {
 .hx-slab-fig { font-size: 56px; }
 .hx-track { height: 76px; }
 .hx-seg-label { font-size: 14px; line-height: 64px; }
-.hx-track-end { font-size: 17px; }
-.hx-track-scale { font-size: 15px; }
 .hx-legend { font-size: 16px; }
 .hx-price-note { font-size: 15px; }
 .rk-section { padding-top: 112px; padding-bottom: 136px; }
 .rk-h2, .cl-h2 { font-size: 48px; }
 .rk-lede, .cl-lede { font-size: 21px; }
-.rk-head, .rk-row { grid-template-columns: 230px 1fr 130px; }
-.rk-row { height: 62px; }
-.rk-head-share { font-size: 15px; }
+.rk-row { grid-template-columns: 230px minmax(0, 1fr) 208px; column-gap: 32px; min-height: 84px; }
 .rk-model-name { font-size: 19px; }
-.rk-model-total { font-size: 16px; }
-.rk-fill, .rk-seg { height: 44px; }
-.rk-share { font-size: 22px; }
+.rk-fill { height: 44px; }
+.rk-total { font-size: 32px; }
 .rk-breakdown { font-size: 16px; }
 .cl-band { padding: 128px 0 144px; }
 .cl-grid { grid-template-columns: minmax(0, 1fr) 420px; column-gap: 64px; }

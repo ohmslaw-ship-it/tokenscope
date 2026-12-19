@@ -1,5 +1,6 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import {
   useCallback,
@@ -8,18 +9,17 @@ import {
   useRef,
   useState,
   type PointerEvent,
-  type ReactNode,
 } from "react";
 
 import { Container } from "@/components/landing/Container";
 import { getModelById, type ModelDefinition } from "@/data/models";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
+import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 import {
   setSelectedModelId,
   useSelectedModelId,
 } from "@/lib/selectedModelStore";
-import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 
 const STRIP_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -50,71 +50,32 @@ const SEG_CLASS: Record<PartKey, string> = {
   reply: "rk-seg--rep",
 };
 
-const INR_FORMAT = new Intl.NumberFormat("en-IN", {
-  style: "currency",
+const INR_FORMAT = {
+  style: "currency" as const,
   currency: "INR",
   maximumFractionDigits: 0,
-});
+};
 
-type RankedRowData = {
+const INR_TEXT = new Intl.NumberFormat("en-IN", INR_FORMAT);
+
+type RowData = {
   id: string;
   model: ModelDefinition;
   bill: BillResult;
-  stripPct: number;
+  /** This model's monthly bill as a share of Astra's, 0–100. Sets the bar length. */
+  ofAstraPct: number;
 };
-
-function Money({ value }: { value: number }) {
-  const str = INR_FORMAT.format(value);
-  const nodes: ReactNode[] = [];
-  let i = 0;
-  if (str.startsWith("₹")) {
-    nodes.push(
-      <span key="rs" className="rk-rs">
-        ₹
-      </span>,
-    );
-    i = 1;
-    while (i < str.length && str[i] === " ") i += 1;
-  }
-  const rest = str.slice(i);
-  rest.split(/(,)/).forEach((chunk, idx) => {
-    if (chunk === ",") {
-      nodes.push(
-        <span key={`cm-${idx}`} className="rk-cm">
-          ,
-        </span>,
-      );
-    } else if (chunk) {
-      nodes.push(chunk);
-    }
-  });
-  return <>{nodes}</>;
-}
-
-const PCT_FORMAT = new Intl.NumberFormat("en-IN", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 const rowsVariants = {
   hidden: {},
-  shown: {
-    transition: { staggerChildren: 0.06 },
-  },
+  shown: { transition: { staggerChildren: 0.06 } },
 };
 
-const rowVariants = {
-  hidden: {},
-  shown: {},
-};
+const rowVariants = { hidden: {}, shown: {} };
 
-const fillVariants = {
+const growVariants = {
   hidden: { scaleX: 0 },
-  shown: {
-    scaleX: 1,
-    transition: { duration: 0.55, ease: STRIP_EASE },
-  },
+  shown: { scaleX: 1, transition: { duration: 0.55, ease: STRIP_EASE } },
 };
 
 function presetCounts(fields: HeroField[]) {
@@ -127,41 +88,43 @@ function presetCounts(fields: HeroField[]) {
     else if (field.group === "examples") examples += n;
     else if (field.group === "user") user += n;
   }
-  const input = system + examples + user;
-  return { system, examples, user, input };
+  return { system, examples, user, input: system + examples + user };
 }
 
-type TipState = {
-  x: number;
-  y: number;
-  below: boolean;
-  text: string;
-} | null;
+function billUsd(bill: BillResult) {
+  return (
+    bill.parts.system.usd +
+    bill.parts.examples.usd +
+    bill.parts.user.usd +
+    bill.parts.reply.usd
+  );
+}
 
-function RankedRow({
+type TipState = { x: number; y: number; below: boolean; text: string } | null;
+
+function Row({
   row,
   pressed,
+  reduced,
   onSelect,
 }: {
-  row: RankedRowData;
+  row: RowData;
   pressed: boolean;
+  reduced: boolean;
   onSelect: () => void;
 }) {
-  const stripRef = useRef<HTMLDivElement>(null);
-  const [tight, setTight] = useState(row.stripPct < 5);
+  const fillRef = useRef<HTMLSpanElement>(null);
+  const [tight, setTight] = useState(row.ofAstraPct < 5);
 
   useEffect(() => {
-    const el = stripRef.current;
+    const el = fillRef.current;
     if (!el) return;
-    const update = () => {
-      const naturalPx = (row.stripPct / 100) * el.clientWidth;
-      setTight(naturalPx < 40);
-    };
+    const update = () => setTight(el.getBoundingClientRect().width < 40);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [row.stripPct]);
+  }, [row.ofAstraPct]);
 
   return (
     <motion.button
@@ -172,38 +135,35 @@ function RankedRow({
       variants={rowVariants}
       onClick={onSelect}
     >
-      <div className="rk-row-ident">
-        <span className="rk-model-name">{row.model.name}</span>
-        <span className="rk-model-total font-mono tabular-nums">
-          <Money value={row.bill.total} />
-        </span>
-      </div>
-
-      <div className="rk-strip" ref={stripRef}>
-        <motion.div
+      <span className="rk-model-name">{row.model.name}</span>
+      <span className="rk-strip">
+        <motion.span
+          ref={fillRef}
           className={tight ? "rk-fill rk-fill--tight" : "rk-fill"}
-          variants={fillVariants}
-          style={{
-            width: `${row.stripPct}%`,
-            transformOrigin: "left",
-          }}
+          variants={growVariants}
+          style={{ width: Math.max(row.ofAstraPct, 0) + "%" }}
         >
           {PART_KEYS.map((part) => (
             <span
               key={part}
-              className={`rk-seg ${SEG_CLASS[part]}`}
+              className={"rk-seg " + SEG_CLASS[part]}
               data-seg=""
               data-model={row.id}
               data-part={part}
               style={{ flexGrow: row.bill.parts[part].usd }}
             />
           ))}
-        </motion.div>
-      </div>
-
-      <div className="rk-share font-mono tabular-nums">
-        {PCT_FORMAT.format(row.bill.replyShare)}
-      </div>
+        </motion.span>
+      </span>
+      <span className="rk-amount">
+        <NumberFlow
+          value={row.bill.total}
+          locales="en-IN"
+          format={INR_FORMAT}
+          animated={!reduced}
+          className="rk-total font-mono tabular-nums"
+        />
+      </span>
     </motion.button>
   );
 }
@@ -215,21 +175,15 @@ export function WhereMoneyGoes(props: HeroPreset) {
 
   const counts = useMemo(() => presetCounts(props.fields), [props.fields]);
 
-  const rows = useMemo(() => {
-    const astra = getModelById("gpt-6.3-astra");
+  const rows = useMemo<RowData[]>(() => {
     const astraBill = billFor(
-      astra,
+      getModelById("gpt-6.3-astra"),
       counts,
       props.replyTokens,
       props.requestsPerDay,
     );
-    const astraTotal =
-      astraBill.parts.system.usd +
-      astraBill.parts.examples.usd +
-      astraBill.parts.user.usd +
-      astraBill.parts.reply.usd;
-
-    const rowData = ROW_ORDER.map((id) => {
+    const astraUsd = billUsd(astraBill);
+    return ROW_ORDER.map((id) => {
       const model = getModelById(id);
       const bill = billFor(
         model,
@@ -237,17 +191,13 @@ export function WhereMoneyGoes(props: HeroPreset) {
         props.replyTokens,
         props.requestsPerDay,
       );
-      const totalUsd =
-        bill.parts.system.usd +
-        bill.parts.examples.usd +
-        bill.parts.user.usd +
-        bill.parts.reply.usd;
-      const stripPct =
-        astraTotal > 0 ? (totalUsd / astraTotal) * 100 : 0;
-      return { id, model, bill, stripPct };
+      return {
+        id,
+        model,
+        bill,
+        ofAstraPct: astraUsd > 0 ? (billUsd(bill) / astraUsd) * 100 : 0,
+      };
     });
-
-    return rowData;
   }, [counts, props.replyTokens, props.requestsPerDay]);
 
   const selected = useMemo(
@@ -259,9 +209,7 @@ export function WhereMoneyGoes(props: HeroPreset) {
 
   const onPointerMove = useCallback(
     (e: PointerEvent<HTMLDivElement>) => {
-      if (typeof window !== "undefined" && window.matchMedia("(hover: none)").matches) {
-        return;
-      }
+      if (window.matchMedia("(hover: none)").matches) return;
       const seg = (e.target as HTMLElement).closest("[data-seg]");
       if (!seg) {
         setTip(null);
@@ -269,44 +217,43 @@ export function WhereMoneyGoes(props: HeroPreset) {
       }
       const modelId = seg.getAttribute("data-model");
       const part = seg.getAttribute("data-part") as PartKey | null;
-      if (!modelId || !part || !PART_LABEL[part]) {
-        setTip(null);
-        return;
-      }
       const row = rows.find((r) => r.id === modelId);
-      if (!row) {
+      if (!row || !part || !PART_LABEL[part]) {
         setTip(null);
         return;
       }
       const rect = seg.getBoundingClientRect();
       const gap = 8;
-      const aboveY = rect.top - gap;
-      const below = aboveY < gap;
+      const below = rect.top - gap < gap;
       const y = below ? rect.bottom + gap : rect.top - gap;
-      let x = rect.left + rect.width / 2;
       const pad = 8;
-      x = Math.min(Math.max(x, pad), window.innerWidth - pad);
-      const inr = row.bill.parts[part].inr;
+      const x = Math.min(
+        Math.max(rect.left + rect.width / 2, pad),
+        window.innerWidth - pad,
+      );
       setTip({
         x,
         y,
         below,
-        text: `${PART_LABEL[part]} · ${INR_FORMAT.format(inr)} /mo`,
+        text:
+          PART_LABEL[part] +
+          " · " +
+          INR_TEXT.format(row.bill.parts[part].inr) +
+          " /mo",
       });
     },
     [rows],
   );
 
   useEffect(() => {
-    const onScroll = () => clearTip();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("scroll", clearTip, { passive: true });
+    return () => window.removeEventListener("scroll", clearTip);
   }, [clearTip]);
 
   return (
     <MotionConfig reducedMotion="user">
       <noscript>
-        <style>{`.rk-fill{transform:none!important}`}</style>
+        <style>{".rk-fill{transform:none!important}"}</style>
       </noscript>
       <section id="how" className="rk-section">
         <Container>
@@ -324,14 +271,12 @@ export function WhereMoneyGoes(props: HeroPreset) {
             onPointerMove={onPointerMove}
             onPointerLeave={clearTip}
           >
-            <div className="rk-head" aria-hidden>
-              <span className="rk-head-share">Reply share</span>
-            </div>
             {rows.map((row) => (
-              <RankedRow
+              <Row
                 key={row.id}
                 row={row}
                 pressed={selectedId === row.id}
+                reduced={reduced}
                 onSelect={() => setSelectedModelId(row.id)}
               />
             ))}
@@ -341,13 +286,10 @@ export function WhereMoneyGoes(props: HeroPreset) {
             <span className="rk-breakdown-model">{selected.model.name}</span>
             {PART_KEYS.map((part) => (
               <span key={part} className="rk-breakdown-item">
-                <span
-                  className={`rk-swatch ${SEG_CLASS[part]}`}
-                  aria-hidden
-                />
+                <span className={"rk-swatch " + SEG_CLASS[part]} aria-hidden />
                 <span className="rk-breakdown-part">{PART_LABEL[part]}</span>
                 <span className="rk-breakdown-inr font-mono tabular-nums">
-                  <Money value={selected.bill.parts[part].inr} />
+                  {INR_TEXT.format(selected.bill.parts[part].inr)}
                 </span>
               </span>
             ))}
@@ -366,7 +308,7 @@ export function WhereMoneyGoes(props: HeroPreset) {
             style={{
               left: tip.x,
               top: tip.y,
-              transform: `translate(-50%, ${tip.below ? "0" : "-100%"})`,
+              transform: "translate(-50%, " + (tip.below ? "0" : "-100%") + ")",
             }}
           >
             {tip.text}
