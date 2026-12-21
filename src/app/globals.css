@@ -90,17 +90,13 @@ body {
   min-width: 0;
 }
 
+.hx-keys-hint {
+  margin-top: 10px;
+}
+
 @media (min-width: 901px) {
-  .hx-hero {
-    align-items: stretch;
-  }
-  .hx-hero-left {
-    display: flex;
-    flex-direction: column;
-  }
-  .hx-hero-left > :last-child {
-    margin-top: auto;
-    padding-top: 32px;
+  .hx-keys-block {
+    margin-top: 32px;
   }
 }
 
@@ -1661,6 +1657,7 @@ button.hx-fold:hover {
 .hx-bill { font-size: 80px; }
 .hx-bill-sub { font-size: 17px; }
 .hx-key { height: 44px; padding-inline: 14px; font-size: 15px; }
+.hx-keys-block { margin-top: 36px; }
 .hx-keys-hint { font-size: 15px; }
 .hx-editor-bar { height: 50px; }
 .hx-editor-tab { font-size: 15px; }
