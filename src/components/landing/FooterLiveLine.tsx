@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import NumberFlow from "@number-flow/react";
+import { useEffect, useState } from "react";
 
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { FX_INR_PER_USD, getModelById } from "@/data/models";
 import { collectVisibleText } from "@/lib/pageTokens";
 import {
@@ -9,67 +11,55 @@ import {
   useSelectedModelId,
 } from "@/lib/selectedModelStore";
 
-const INR_PRICE = new Intl.NumberFormat("en-IN", {
+const PRICE_FORMAT = {
   style: "currency",
   currency: "INR",
   minimumFractionDigits: 3,
   maximumFractionDigits: 3,
-});
+} as const;
 
-type Result = { n: number; inr: number };
+const COUNT_FORMAT = {
+  useGrouping: true,
+  maximumFractionDigits: 0,
+} as const;
 
 function priceInr(tokenCount: number, inputPricePerM: number): number {
-  return (tokenCount * inputPricePerM) / 1_000_000 * FX_INR_PER_USD;
+  return ((tokenCount * inputPricePerM) / 1_000_000) * FX_INR_PER_USD;
 }
 
-function formatRupeeParts(inr: number): { symbol: string; rest: string } {
-  const formatted = INR_PRICE.format(inr);
-  if (formatted.startsWith("₹")) {
-    return { symbol: "₹", rest: formatted.slice(1).trimStart() };
-  }
-  return { symbol: "", rest: formatted };
-}
-
-async function measure(inputPricePerM: number): Promise<Result | null> {
+async function countPageTokens(): Promise<number> {
   const mod = await import("gpt-tokenizer/encoding/o200k_base");
-  const text = collectVisibleText(document.body);
-  const n = mod.encode(text).length;
-  return { n, inr: priceInr(n, inputPricePerM) };
+  return mod.encode(collectVisibleText(document.body)).length;
 }
 
 export function FooterLiveLine() {
   const selectedId = useSelectedModelId();
   const model = getModelById(selectedId);
   const modelShort = shortModelLabel(selectedId);
-  const inputPricePerMRef = useRef(model.inputPricePerM);
+  const reduced = usePrefersReducedMotion();
 
-  const [result, setResult] = useState<Result | null>(null);
-  const skipSelectionRemeasureRef = useRef(true);
-
-  useEffect(() => {
-    inputPricePerMRef.current = model.inputPricePerM;
-  }, [model.inputPricePerM]);
+  // Only the token count is stored. The price is derived during render from
+  // the count and the selected model's input price, so the name and the
+  // price always change in the same render.
+  const [tokens, setTokens] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const run = () => {
-      void measure(inputPricePerMRef.current).then((r) => {
-        if (!cancelled && r) setResult(r);
+      void countPageTokens().then((n) => {
+        if (!cancelled) setTokens(n);
       });
     };
 
-    const scheduleAfterLayout = () => {
-      void document.fonts.ready.then(() => {
-        if (cancelled) return;
-        requestAnimationFrame(() => {
-          if (!cancelled) run();
-        });
+    void document.fonts.ready.then(() => {
+      if (cancelled) return;
+      requestAnimationFrame(() => {
+        if (!cancelled) run();
       });
-    };
+    });
 
-    scheduleAfterLayout();
     const lateTimer = setTimeout(() => {
       if (!cancelled) run();
     }, 1500);
@@ -93,15 +83,13 @@ export function FooterLiveLine() {
     };
   }, []);
 
+  // Recount when the selection changes, because model names elsewhere on the
+  // page change length. The recount only updates the token count.
   useEffect(() => {
-    if (skipSelectionRemeasureRef.current) {
-      skipSelectionRemeasureRef.current = false;
-      return;
-    }
     let cancelled = false;
     const frame = requestAnimationFrame(() => {
-      void measure(inputPricePerMRef.current).then((r) => {
-        if (!cancelled && r) setResult(r);
+      void countPageTokens().then((n) => {
+        if (!cancelled) setTokens(n);
       });
     });
     return () => {
@@ -110,31 +98,33 @@ export function FooterLiveLine() {
     };
   }, [selectedId]);
 
-  const hidden = result ? undefined : { visibility: "hidden" as const };
-  const nDisplay = result ? result.n.toLocaleString("en-IN") : "000";
-  const priceParts = result ? formatRupeeParts(result.inr) : null;
+  const ready = tokens !== null;
+  const n = tokens ?? 0;
+  const price = priceInr(n, model.inputPricePerM);
 
   return (
-    <p className="ft-live" data-ft-live>
-      This page is{" "}
-      <span className="ft-live-n" style={hidden}>
-        {nDisplay}
-      </span>{" "}
-      tokens. Reading it costs{" "}
-      <span className="ft-live-keep">
-        {modelShort}{" "}
-        {priceParts ? (
-          <>
-            <span className="ft-rs">{priceParts.symbol}</span>
-            <span className="ft-live-p">{priceParts.rest}</span>
-          </>
-        ) : (
-          <span className="ft-live-p" style={hidden}>
-            ₹0.000
-          </span>
-        )}
-        .
-      </span>
+    <p
+      className="ft-recap"
+      data-ft-live
+      style={ready ? undefined : { visibility: "hidden" }}
+    >
+      On {modelShort}, this page costs{" "}
+      <NumberFlow
+        value={price}
+        locales="en-IN"
+        format={PRICE_FORMAT}
+        animated={!reduced}
+        className="ft-recap-fig"
+      />{" "}
+      for{" "}
+      <NumberFlow
+        value={n}
+        locales="en-IN"
+        format={COUNT_FORMAT}
+        animated={!reduced}
+        className="ft-recap-fig"
+      />{" "}
+      tokens.
     </p>
   );
 }

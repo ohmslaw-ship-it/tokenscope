@@ -8,11 +8,13 @@ export function SiteFooter() {
   return (
     <footer className="ft-footer">
       <Container>
-        <h2 className="ft-title">Count before you ship.</h2>
-        <Link href="/app" className="ft-cta">
+        <div className="ft-top">
+          <h2 className="ft-title">Count before you ship.</h2>
+          <FooterLiveLine />
+        </div>
+        <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
           Try your own prompt
         </Link>
-        <FooterLiveLine />
         <div className="ft-meta">
           <Link href="/" className="ft-wordmark">
             tokenscope

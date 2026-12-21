@@ -20,7 +20,7 @@ export function SiteHeader() {
           </a>
           <Link
             href="/app"
-            className="ts-header-cta rounded-[12px] bg-fg px-3.5 py-2.5 text-sm font-medium text-bg md:px-5 md:py-3 md:text-[15px]"
+            className="ts-btn ts-btn--light"
           >
             Open the calculator
           </Link>
