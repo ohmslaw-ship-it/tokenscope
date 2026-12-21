@@ -138,7 +138,7 @@ export function Hero(props: HeroPreset) {
                   onChange={setSelectedModelId}
                   ids={HERO_MODEL_IDS}
                 />
-                <p className="hx-fold-hint hx-keys-hint mt-1.5 font-mono text-[13px] text-muted opacity-70 max-[900px]:hidden [@media(hover:none)]:hidden">
+                <p className="hx-fold-hint hx-keys-hint mt-1.5 text-[14px] text-muted max-[900px]:hidden [@media(hover:none)]:hidden">
                   press 1–6 to switch
                 </p>
               </motion.div>

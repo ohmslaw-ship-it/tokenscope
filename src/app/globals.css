@@ -90,6 +90,20 @@ body {
   min-width: 0;
 }
 
+@media (min-width: 901px) {
+  .hx-hero {
+    align-items: stretch;
+  }
+  .hx-hero-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .hx-hero-left > :last-child {
+    margin-top: auto;
+    padding-top: 32px;
+  }
+}
+
 .hx-fig {
   font-variant-numeric: tabular-nums;
 }
@@ -136,7 +150,7 @@ body {
 
 .hx-editor-tab {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   background: var(--color-card);
   border: 1px solid var(--color-hair);
@@ -155,10 +169,10 @@ body {
   width: 48px;
   padding-right: 14px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 40px;
   text-align: right;
-  color: var(--color-faint);
+  color: var(--color-muted);
   user-select: none;
 }
 
@@ -204,7 +218,6 @@ button.hx-fold:hover {
   white-space: nowrap;
   font-family: var(--font-mono);
   color: var(--color-muted);
-  opacity: 0.55;
 }
 
 .hx-fold-cost {
@@ -240,7 +253,7 @@ button.hx-fold:hover {
   width: 84px;
   padding-right: 4px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 30px;
   text-align: right;
   color: var(--color-muted);
@@ -287,8 +300,8 @@ button.hx-fold:hover {
 }
 
 .hx-tiles-sm .hx-tile {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   padding: 2px 6px;
   margin: 2px;
 }
@@ -392,7 +405,7 @@ button.hx-fold:hover {
   display: none;
   padding: 0 10px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 56px;
   color: var(--color-on-seg);
@@ -454,7 +467,7 @@ button.hx-fold:hover {
 
   .hx-fold {
     gap: 8px;
-    font-size: 12.5px;
+    font-size: 13px;
   }
 
   .hx-tiles-lg .hx-tile {
@@ -468,7 +481,7 @@ button.hx-fold:hover {
 
   .hx-turn-role {
     width: 64px;
-    font-size: 11.5px;
+    font-size: 13px;
   }
 
   .hx-turn-tiles {
@@ -1124,7 +1137,7 @@ button.hx-fold:hover {
 .cl-x-tick,
 .cl-threshold-label {
   fill: var(--color-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
 }
 
 .cl-threshold {
@@ -1139,7 +1152,8 @@ button.hx-fold:hover {
   stroke-linejoin: round;
   transition:
     stroke 150ms,
-    opacity 150ms;
+    opacity 150ms,
+    stroke-width 150ms;
 }
 
 .cl-line--cliff {
@@ -1160,10 +1174,53 @@ button.hx-fold:hover {
   opacity: 1;
 }
 
-@media (hover: hover) {
-  .cl-line[data-hover]:not([data-selected]) {
-    stroke: var(--color-muted);
-    opacity: 1;
+.cl-line[data-hover] {
+  stroke-width: 2.5;
+  opacity: 1;
+}
+
+.cl-line[data-selected][data-hover] {
+  stroke-width: 3.5;
+}
+
+.cl-line[data-dim] {
+  opacity: 0.3;
+}
+
+.cl-end-label {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    fill 150ms,
+    opacity 150ms;
+}
+
+.cl-end-label[data-active] {
+  fill: var(--color-fg);
+}
+
+.cl-end-label[data-dim] {
+  opacity: 0.3;
+}
+
+.cl-leader {
+  fill: none;
+  stroke: var(--color-faint);
+  stroke-width: 1;
+  transition: opacity 150ms;
+}
+
+.cl-leader[data-dim] {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-line,
+  .cl-end-label,
+  .cl-leader {
+    transition: none;
   }
 }
 
@@ -1341,6 +1398,7 @@ button.hx-fold:hover {
 
 .cl-notes p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 .cl-notes p + p {
@@ -1603,12 +1661,12 @@ button.hx-fold:hover {
 .hx-bill { font-size: 80px; }
 .hx-bill-sub { font-size: 17px; }
 .hx-key { height: 44px; padding-inline: 14px; font-size: 15px; }
-.hx-keys-hint { font-size: 14px; }
+.hx-keys-hint { font-size: 15px; }
 .hx-editor-bar { height: 50px; }
-.hx-editor-tab { font-size: 14px; }
-.hx-gutter { width: 52px; font-size: 13.5px; line-height: 44px; }
+.hx-editor-tab { font-size: 15px; }
+.hx-gutter { width: 52px; font-size: 14px; line-height: 44px; }
 .hx-fold { height: 44px; font-size: 15px; }
-.hx-turn-role { font-size: 13.5px; }
+.hx-turn-role { font-size: 14px; }
 .hx-tiles-sm .hx-tile { font-size: 14px; line-height: 20px; }
 .hx-tiles-lg .hx-tile { font-size: 17px; line-height: 26px; }
 .hx-edit { font-size: 17px; }
@@ -1617,7 +1675,7 @@ button.hx-fold:hover {
 .hx-slab-top, .hx-slab-side { font-size: 15px; }
 .hx-slab-fig { font-size: 56px; }
 .hx-track { height: 76px; }
-.hx-seg-label { font-size: 14px; line-height: 64px; }
+.hx-seg-label { font-size: 15px; line-height: 64px; }
 .hx-legend { font-size: 16px; }
 .hx-price-note { font-size: 15px; }
 .rk-section { padding-top: 112px; padding-bottom: 136px; }

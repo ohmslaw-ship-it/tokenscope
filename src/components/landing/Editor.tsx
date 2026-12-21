@@ -465,7 +465,7 @@ export function Editor({
         <div className="hx-row-body">
           <div className="hx-slab-wrap">
             <div className="hx-slab" data-slab="">
-              <div className="hx-slab-top flex items-baseline justify-between font-mono text-[13.5px] font-medium">
+              <div className="hx-slab-top flex items-baseline justify-between font-mono text-[14px] font-medium">
                 <span className="text-rep">
                   reply · {replyTokens} tokens
                 </span>
@@ -479,7 +479,7 @@ export function Editor({
                   animated={animated}
                   className="hx-fig hx-slab-fig font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-rep max-[900px]:text-[34px]"
                 />
-                <div className="hx-slab-side text-right font-mono text-[13.5px] font-medium">
+                <div className="hx-slab-side text-right font-mono text-[14px] font-medium">
                   <div className="text-fg">{replyPct}% of the bill</div>
                   <div className="text-muted">{model.name}</div>
                 </div>

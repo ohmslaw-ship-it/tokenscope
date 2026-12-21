@@ -49,7 +49,7 @@ const DEFAULT_TOKENS = 120_000;
 const WIDE_BREAK = 560;
 
 const MARGINS_WIDE = { left: 92, right: 88, top: 36, bottom: 34 };
-const MARGINS_COMPACT = { left: 72, right: 12, top: 32, bottom: 30 };
+const MARGINS_COMPACT = { left: 72, right: 72, top: 32, bottom: 30 };
 
 function Rupees({ value }: { value: number }) {
   const str = new Intl.NumberFormat("en-IN", INR_FORMAT).format(value);
@@ -139,6 +139,7 @@ export function ContextCliff() {
   const reduced = usePrefersReducedMotion();
   const [tokens, setTokens] = useState(DEFAULT_TOKENS);
   const selectedId = useSelectedModelId();
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const [plotWidth, setPlotWidth] = useState(720);
   const plotRef = useRef<HTMLDivElement>(null);
 
@@ -239,6 +240,8 @@ export function ContextCliff() {
               width={plotWidth}
               tokens={tokens}
               selectedId={selectedId}
+              hoverId={hoverId}
+              onHover={setHoverId}
               onSelect={setSelectedModelId}
             />
 
@@ -271,6 +274,10 @@ export function ContextCliff() {
                   aria-pressed={pressed}
                   data-pressed={pressed ? "" : undefined}
                   onClick={() => setSelectedModelId(id)}
+                  onPointerEnter={() => setHoverId(id)}
+                  onPointerLeave={() => setHoverId(null)}
+                  onFocus={() => setHoverId(id)}
+                  onBlur={() => setHoverId(null)}
                 >
                   <span
                     className={
