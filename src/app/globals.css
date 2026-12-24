@@ -9,10 +9,13 @@
   --color-fg: #e6e8ee;
   --color-muted: #8a91a1;
   --color-faint: #4b5266;
-  --color-sys: #7ba4e0;
-  --color-ex: #5fc7b8;
-  --color-usr: #a68be0;
+  --color-sys: #4c5a78;
+  --color-ex: #6e7fa3;
+  --color-usr: #a3b1cf;
   --color-rep: #c8f560;
+  --color-sys-label: #8d9cb8;
+  --color-ex-label: #8596b3;
+  --color-usr-label: #a3b1cf;
   --color-on-seg: #0e1016;
   --color-surface: #161922;
   --color-surface-2: #1e2230;
@@ -261,8 +264,24 @@ button.hx-fold:hover {
   background: color-mix(in srgb, var(--seg) 26%, transparent);
 }
 
+.text-sys {
+  color: var(--color-sys-label);
+}
+
+.text-ex {
+  color: var(--color-ex-label);
+}
+
+.text-usr {
+  color: var(--color-usr-label);
+}
+
 .hx-sys {
   --seg: var(--color-sys);
+}
+
+.hx-tile.hx-sys {
+  color: var(--color-sys-label);
 }
 
 .hx-ex {
@@ -1553,15 +1572,15 @@ number-flow-react.hx-fig.ap-money-flow::part(group) {
 }
 
 .ap-label--sys {
-  color: var(--color-sys);
+  color: var(--color-sys-label);
 }
 
 .ap-label--ex {
-  color: var(--color-ex);
+  color: var(--color-ex-label);
 }
 
 .ap-label--usr {
-  color: var(--color-usr);
+  color: var(--color-usr-label);
 }
 
 .ap-meta {
