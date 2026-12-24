@@ -3,16 +3,9 @@
 import { useId } from "react";
 
 import { EditablePromptSection } from "@/components/PromptDocument";
-import type { SectionId } from "@/data/sample";
 import { samplePresets } from "@/data/sample";
 import type { TokenizedSection } from "@/hooks/useTokens";
 import { useListbox } from "@/hooks/useListbox";
-import { getModelById, type ModelDefinition } from "@/data/models";
-import type { CostCurrency } from "@/lib/cost";
-import {
-  formatCostInteger,
-  removedInputMonthlySavingsDisplay,
-} from "@/lib/cost";
 import { charRangesToTokenIndices, type Suggestion } from "@/lib/trim";
 
 function exampleName(text: string, fallback: string): string {
@@ -33,104 +26,8 @@ type AppEditorCardProps = {
   presetEdited: boolean;
   onSelectPreset: (presetId: string) => void;
   onResetSample?: () => void;
-  suggestions: Suggestion[];
-  undoSectionId: SectionId | null;
   hoveredSuggestion: Suggestion | null;
-  onHoverSuggestion: (id: string | null) => void;
-  onApply: (suggestion: Suggestion) => void;
-  onUndo: () => void;
-  selectedModelId: string;
-  inputTokens: number;
-  outputTokens: number;
-  requestsPerDay: number;
-  currency: CostCurrency;
 };
-
-function TrimRow({
-  suggestion,
-  selectedModel,
-  inputTokens,
-  outputTokens,
-  requestsPerDay,
-  currency,
-  onApply,
-  onHoverChange,
-}: {
-  suggestion: Suggestion;
-  selectedModel: ModelDefinition;
-  inputTokens: number;
-  outputTokens: number;
-  requestsPerDay: number;
-  currency: CostCurrency;
-  onApply: () => void;
-  onHoverChange: (hovered: boolean) => void;
-}) {
-  return (
-    <div
-      className="ap-trim-row"
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-    >
-      <AppTrimNote
-        suggestion={suggestion}
-        selectedModel={selectedModel}
-        inputTokens={inputTokens}
-        outputTokens={outputTokens}
-        requestsPerDay={requestsPerDay}
-        currency={currency}
-        onApply={onApply}
-      />
-    </div>
-  );
-}
-
-function AppTrimNote({
-  suggestion,
-  selectedModel,
-  inputTokens,
-  outputTokens,
-  requestsPerDay,
-  currency,
-  onApply,
-}: {
-  suggestion: Suggestion;
-  selectedModel: ModelDefinition;
-  inputTokens: number;
-  outputTokens: number;
-  requestsPerDay: number;
-  currency: CostCurrency;
-  onApply: () => void;
-}) {
-  const savingsDisplay = removedInputMonthlySavingsDisplay(
-    selectedModel,
-    inputTokens,
-    outputTokens,
-    requestsPerDay,
-    suggestion.tokensSaved,
-    currency,
-  );
-
-  if (savingsDisplay <= 0) return null;
-
-  const symbol = currency === "INR" ? "₹" : "$";
-  const savings = `${symbol}${formatCostInteger(savingsDisplay, currency)}`;
-
-  let copy = `Cut this example · save ${savings}/mo`;
-  if (suggestion.kind === "wordy" && suggestion.phrase) {
-    copy = `Cut "${suggestion.phrase}" · save ${savings}/mo`;
-  } else if (suggestion.kind === "repeat") {
-    copy = `Cut a repeated line · save ${savings}/mo`;
-  }
-
-  return (
-    <>
-      <p className="ap-trim-text">{copy}</p>
-      <button type="button" className="ap-text-btn" onClick={onApply}>
-        Apply
-      </button>
-    </>
-  );
-}
 
 export function AppEditorCard({
   sections,
@@ -139,17 +36,7 @@ export function AppEditorCard({
   presetEdited,
   onSelectPreset,
   onResetSample,
-  suggestions,
-  undoSectionId,
   hoveredSuggestion,
-  onHoverSuggestion,
-  onApply,
-  onUndo,
-  selectedModelId,
-  inputTokens,
-  outputTokens,
-  requestsPerDay,
-  currency,
 }: AppEditorCardProps) {
   const listId = useId();
   const selectedIndex = Math.max(
@@ -178,55 +65,17 @@ export function AppEditorCard({
 
   const byId = Object.fromEntries(
     sections.map((section) => [section.id, section]),
-  ) as Record<SectionId, TokenizedSection>;
+  );
 
-  const system = byId.system;
-  const example1 = byId.example1;
-  const example2 = byId.example2;
-  const user = byId.user;
-
-  const selectedModel = getModelById(selectedModelId);
+  const system = byId.system!;
+  const example1 = byId.example1!;
+  const example2 = byId.example2!;
+  const user = byId.user!;
 
   const highlightsFor = (section: TokenizedSection) =>
     hoveredSuggestion?.sectionId === section.id
       ? charRangesToTokenIndices(section.tokens, hoveredSuggestion.ranges)
       : undefined;
-
-  const picks = (id: SectionId, max: number) =>
-    suggestions.filter((s) => s.sectionId === id).slice(0, max);
-
-  const examplePicks = suggestions.filter(
-    (s) => s.sectionId === "example1" || s.sectionId === "example2",
-  );
-
-  const renderTrims = (id: SectionId, items: Suggestion[]) => {
-    if (undoSectionId === id) {
-      return (
-        <p className="ap-undo" aria-live="polite">
-          Applied ·{" "}
-          <button type="button" className="ap-text-btn" onClick={onUndo}>
-            Undo
-          </button>
-        </p>
-      );
-    }
-    if (items.length === 0) return null;
-    return items.map((suggestion) => (
-      <TrimRow
-        key={suggestion.id}
-        suggestion={suggestion}
-        selectedModel={selectedModel}
-        inputTokens={inputTokens}
-        outputTokens={outputTokens}
-        requestsPerDay={requestsPerDay}
-        currency={currency}
-        onApply={() => onApply(suggestion)}
-        onHoverChange={(hovered) =>
-          onHoverSuggestion(hovered ? suggestion.id : null)
-        }
-      />
-    ));
-  };
 
   return (
     <article className="ap-editor-card">
@@ -319,7 +168,6 @@ export function AppEditorCard({
             mode="natural"
             ariaLabel={system.label}
           />
-          {renderTrims("system", picks("system", 2))}
         </section>
 
         <section className="ap-section">
@@ -355,10 +203,6 @@ export function AppEditorCard({
                 mode="natural"
                 ariaLabel={fallback}
               />
-              {renderTrims(
-                section.id,
-                examplePicks.filter((s) => s.sectionId === section.id),
-              )}
             </div>
           ))}
         </section>
@@ -380,7 +224,6 @@ export function AppEditorCard({
             placeholder="Type a customer message…"
             ariaLabel={user.label}
           />
-          {renderTrims("user", picks("user", 2))}
         </section>
       </div>
     </article>

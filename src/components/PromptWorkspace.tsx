@@ -5,10 +5,15 @@ import { MotionConfig } from "motion/react";
 
 import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
 import { AppEditorCard } from "@/components/app/AppEditorCard";
-import { AppResultsColumn } from "@/components/app/AppResultsColumn";
+import {
+  AppMobileCostSummary,
+  AppResultsColumn,
+  type AppResultsSharedProps,
+} from "@/components/app/AppResultsColumn";
 import { Container } from "@/components/landing/Container";
 import { SiteFooter } from "@/components/landing/SiteFooter";
 import { SiteHeader } from "@/components/landing/SiteHeader";
+import { getModelById } from "@/data/models";
 import type { SectionId } from "@/data/sample";
 import { useTokens } from "@/hooks/useTokens";
 import {
@@ -31,9 +36,20 @@ type UndoState = {
 export function PromptWorkspace() {
   const restoreRef = useRef(false);
   const modelId = useSelectedModelId();
+  const model = getModelById(modelId);
   const [currency, setCurrency] = useState<CostCurrency>("INR");
   const [requestsPerDay, setRequestsPerDay] = useState(DEFAULT_REQUESTS_PER_DAY);
   const [replyTokens, setReplyTokens] = useState(DEFAULT_REPLY_TOKENS);
+  const [changeKind, setChangeKind] = useState<"model" | "text">("model");
+  const prevModelRef = useRef(modelId);
+  const textsChangeReadyRef = useRef(false);
+
+  useEffect(() => {
+    if (prevModelRef.current !== modelId) {
+      prevModelRef.current = modelId;
+      setChangeKind("model");
+    }
+  }, [modelId]);
 
   const onRestore = useCallback(
     (data: {
@@ -53,7 +69,6 @@ export function PromptWorkspace() {
 
   const {
     sections,
-    total,
     isReady: tokenReady,
     activePreset,
     isEdited,
@@ -99,6 +114,8 @@ export function PromptWorkspace() {
     [suggestions, hoveredSuggestionId],
   );
 
+  const markTextChange = useCallback(() => setChangeKind("text"), []);
+
   const handleApply = useCallback(
     (suggestion: Suggestion) => {
       const section = sections.find((item) => item.id === suggestion.sectionId);
@@ -112,8 +129,9 @@ export function PromptWorkspace() {
       setUndo({ sectionId: suggestion.sectionId, previousText });
       section.setText(nextText);
       setHoveredSuggestionId(null);
+      markTextChange();
     },
-    [sections],
+    [sections, markTextChange],
   );
 
   const handleUndo = useCallback(() => {
@@ -121,7 +139,8 @@ export function PromptWorkspace() {
     const section = sections.find((item) => item.id === undo.sectionId);
     if (section) section.setText(undo.previousText);
     setUndo(null);
-  }, [sections, undo]);
+    markTextChange();
+  }, [sections, undo, markTextChange]);
 
   useEffect(() => {
     if (!undo) return;
@@ -133,14 +152,41 @@ export function PromptWorkspace() {
     (nextPresetId: string) => {
       const nextReply = loadPreset(nextPresetId);
       if (nextReply !== undefined) setReplyTokens(nextReply);
+      markTextChange();
     },
-    [loadPreset],
+    [loadPreset, markTextChange],
   );
 
   const handleResetSample = useCallback(() => {
     const nextReply = resetToPreset();
     if (nextReply !== undefined) setReplyTokens(nextReply);
-  }, [resetToPreset]);
+    markTextChange();
+  }, [resetToPreset, markTextChange]);
+
+  const handleRequestsChange = useCallback(
+    (value: number) => {
+      setRequestsPerDay(value);
+      markTextChange();
+    },
+    [markTextChange],
+  );
+
+  const handleReplyChange = useCallback(
+    (value: number) => {
+      setReplyTokens(value);
+      markTextChange();
+    },
+    [markTextChange],
+  );
+
+  useEffect(() => {
+    if (!tokenReady) return;
+    if (!textsChangeReadyRef.current) {
+      textsChangeReadyRef.current = true;
+      return;
+    }
+    setChangeKind("text");
+  }, [textsForPersist, tokenReady]);
 
   useEffect(() => {
     if (!tokenReady) return;
@@ -165,10 +211,31 @@ export function PromptWorkspace() {
     tokenReady,
   ]);
 
+  const resultsProps: AppResultsSharedProps = {
+    sections,
+    model,
+    currency,
+    requestsPerDay,
+    onRequestsPerDayChange: handleRequestsChange,
+    replyTokens,
+    onReplyTokensChange: handleReplyChange,
+    suggestions,
+    undoSectionId: undo?.sectionId ?? null,
+    onHoverSuggestion: setHoveredSuggestionId,
+    onApply: handleApply,
+    onUndo: handleUndo,
+    changeKind,
+  };
+
   if (!tokenReady) {
     return (
       <div className="min-h-screen bg-bg">
-        <SiteHeader variant="app" trailing={<AppCurrencySwitch currency={currency} onChange={setCurrency} />} />
+        <SiteHeader
+          variant="app"
+          trailing={
+            <AppCurrencySwitch currency={currency} onChange={setCurrency} />
+          }
+        />
         <Container>
           <p className="py-16 text-[15px] text-muted">Loading tokens…</p>
         </Container>
@@ -187,6 +254,7 @@ export function PromptWorkspace() {
         />
         <main>
           <Container className="ap-workspace">
+            <AppMobileCostSummary {...resultsProps} />
             <div className="ap-editor-col">
               <AppEditorCard
                 sections={sections}
@@ -195,20 +263,10 @@ export function PromptWorkspace() {
                 presetEdited={isEdited}
                 onSelectPreset={handleSelectPreset}
                 onResetSample={isEdited ? handleResetSample : undefined}
-                suggestions={suggestions}
-                undoSectionId={undo?.sectionId ?? null}
                 hoveredSuggestion={hoveredSuggestion}
-                onHoverSuggestion={setHoveredSuggestionId}
-                onApply={handleApply}
-                onUndo={handleUndo}
-                selectedModelId={modelId}
-                inputTokens={total}
-                outputTokens={replyTokens}
-                requestsPerDay={requestsPerDay}
-                currency={currency}
               />
             </div>
-            <AppResultsColumn placeholder />
+            <AppResultsColumn {...resultsProps} />
           </Container>
         </main>
         <SiteFooter />
