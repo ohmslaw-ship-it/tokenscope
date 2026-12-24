@@ -6,9 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function CalculatorPage() {
-  return (
-    <div className="tool-theme min-h-screen bg-bg">
-      <PromptWorkspace />
-    </div>
-  );
+  return <PromptWorkspace />;
 }

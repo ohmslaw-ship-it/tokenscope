@@ -47,28 +47,6 @@ body {
   outline-offset: 2px;
 }
 
-/* LEGACY: only for /app until the tool is rebuilt. Delete then. */
-.tool-theme {
-  --color-bg: #0a1226;
-  --color-surface: #0f1a33;
-  --color-surface-2: #13203d;
-  --color-text-hi: #f3f7fb;
-  --color-text: #d7e0ea;
-  --color-muted: #8c9bb2;
-  --color-faint: #7384a0;
-  --color-accent: #7cc4e0;
-  --color-accent-soft: #bfe7f4;
-  --color-prompt: #b9c6d6;
-}
-
-.tool-theme ::selection {
-  background: rgba(124, 196, 224, 0.28);
-  color: var(--color-text-hi);
-}
-
-.tool-theme :focus-visible {
-  outline-color: rgba(124, 196, 224, 0.7);
-}
 
 /* Landing hero (editor dark) */
 .hx-hero {
@@ -960,15 +938,15 @@ button.hx-fold:hover {
 }
 
 .token-word--hot {
-  border-radius: 3px;
-  background: rgba(124, 196, 224, 0.18);
-  box-shadow: 0 0 0 2px rgba(124, 196, 224, 0.18);
-  color: var(--color-text-hi);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-fg) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fg) 12%, transparent);
+  color: var(--color-fg);
 }
 
 .prompt-editor {
   color: transparent;
-  caret-color: var(--color-accent);
+  caret-color: var(--color-fg);
   background: transparent;
   -webkit-text-fill-color: transparent;
 }
@@ -980,7 +958,7 @@ button.hx-fold:hover {
 }
 
 .prompt-editor::selection {
-  background: rgba(124, 196, 224, 0.28);
+  background: color-mix(in srgb, var(--color-fg) 18%, transparent);
   -webkit-text-fill-color: transparent;
 }
 
@@ -989,9 +967,9 @@ button.hx-fold:hover {
 }
 
 .prompt-editor-shell:focus-within {
-  outline: 2px solid rgba(124, 196, 224, 0.7);
+  outline: 2px solid var(--color-fg);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 .ink-scroll {
@@ -1006,6 +984,281 @@ button.hx-fold:hover {
 .ink-scroll::-webkit-scrollbar-thumb {
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.16);
+}
+
+/* ap- : /app calculator */
+.ap-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 32px 0 48px;
+}
+
+@media (min-width: 1100px) {
+  .ap-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    padding: 40px 0 64px;
+  }
+
+  .ap-results {
+    position: sticky;
+    top: 20px;
+  }
+}
+
+.ap-editor-col {
+  min-width: 0;
+  order: 2;
+}
+
+@media (min-width: 1100px) {
+  .ap-editor-col {
+    order: 0;
+  }
+}
+
+.ap-results {
+  min-width: 0;
+  order: 3;
+}
+
+.ap-results--placeholder {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .ap-results--placeholder {
+    display: block;
+    border-radius: 20px;
+    border: 1px dashed var(--color-hair);
+    padding: 32px;
+    min-height: 200px;
+  }
+
+  .ap-results-placeholder {
+    margin: 0;
+    font-size: 15px;
+    color: var(--color-muted);
+  }
+}
+
+.ap-currency {
+  display: flex;
+  border-radius: 12px;
+  border: 1px solid var(--color-hair);
+  background: var(--color-card);
+  padding: 3px;
+  gap: 2px;
+}
+
+.ap-currency-btn {
+  min-width: 40px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 15px;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.ap-currency-btn[aria-pressed="true"] {
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
+.ap-currency-btn:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 1px;
+}
+
+.ap-editor-card {
+  border-radius: 20px;
+  border: 1px solid var(--color-hair);
+  background: var(--color-card);
+  overflow: hidden;
+}
+
+.ap-editor-bar {
+  position: relative;
+}
+
+.ap-editor-tab {
+  flex: 1;
+  text-align: center;
+}
+
+.ap-editor-controls {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+@media (max-width: 699px) {
+  .ap-editor-controls {
+    position: static;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 12px 12px;
+    border-top: 1px solid var(--color-hair);
+    margin-top: -1px;
+    width: 100%;
+  }
+
+  .ap-editor-bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 50px;
+    padding-bottom: 0;
+  }
+}
+
+.ap-text-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  font-size: 14px;
+  color: var(--color-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .ap-text-btn:hover {
+    color: var(--color-fg);
+    text-decoration-color: color-mix(in srgb, var(--color-fg) 40%, transparent);
+  }
+}
+
+.ap-control-sep {
+  color: var(--color-faint);
+  font-size: 14px;
+}
+
+.ap-preset-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  min-width: 200px;
+  border-radius: 12px;
+  border: 1px solid var(--color-hair);
+  background: var(--color-raised);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.ap-preset-item {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--color-fg);
+  cursor: pointer;
+}
+
+.ap-preset-item[data-active] {
+  background: color-mix(in srgb, var(--color-fg) 8%, transparent);
+}
+
+.ap-editor-body {
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.ap-section-head,
+.ap-example-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ap-label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ap-label--sys {
+  color: var(--color-sys);
+}
+
+.ap-label--ex {
+  color: var(--color-ex);
+}
+
+.ap-label--usr {
+  color: var(--color-usr);
+}
+
+.ap-meta {
+  font-size: 13px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-example-block + .ap-example-block {
+  margin-top: 20px;
+}
+
+.ap-example-title {
+  font-size: 14px;
+  color: var(--color-fg);
+}
+
+.ap-trim-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hair);
+  font-size: 14px;
+}
+
+.ap-trim-text {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.ap-undo {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hair);
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.ap-token-tip {
+  border-radius: 8px;
+  border: 1px solid var(--color-hair);
+  background: var(--color-raised);
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 /* cl- : Long-context cliff band */

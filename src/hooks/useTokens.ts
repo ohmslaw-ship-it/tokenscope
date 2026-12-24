@@ -40,7 +40,6 @@ function snapshotTexts(source: Record<SectionId, string>) {
 
 export type WorkspaceRestore = {
   presetId: string;
-  modelId: string;
   currency: import("@/lib/cost").CostCurrency;
   requestsPerDay: number;
   replyTokens: number;
@@ -100,7 +99,6 @@ export function useTokens(options?: UseTokensOptions) {
         textsRef.current = saved.texts;
         onRestoreRef.current?.({
           presetId: saved.presetId,
-          modelId: saved.modelId,
           currency: saved.currency,
           requestsPerDay: saved.requestsPerDay,
           replyTokens: saved.replyTokens,

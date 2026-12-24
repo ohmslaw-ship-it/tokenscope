@@ -1,4 +1,3 @@
-import { defaultModelId, models } from "@/data/models";
 import {
   defaultPresetId,
   getPresetById,
@@ -17,7 +16,6 @@ export const STORAGE_KEY = "tokenscope:v2";
 export type PersistedWorkspace = {
   presetId: string;
   texts: Record<SectionId, string>;
-  modelId: string;
   currency: CostCurrency;
   requestsPerDay: number;
   replyTokens: number;
@@ -44,15 +42,12 @@ export function loadPersistedWorkspace(): PersistedWorkspace | null {
 
     const presetId = parsed.presetId;
     const texts = parsed.texts;
-    const modelId = parsed.modelId;
     const currency = parsed.currency;
     const requestsPerDay = parsed.requestsPerDay;
     const replyTokens = parsed.replyTokens;
 
     if (typeof presetId !== "string" || !getPresetById(presetId)) return null;
     if (!isValidTexts(texts)) return null;
-    if (typeof modelId !== "string" || !models.some((m) => m.id === modelId))
-      return null;
     if (currency !== "INR" && currency !== "USD") return null;
     if (typeof requestsPerDay !== "number" || !Number.isFinite(requestsPerDay))
       return null;
@@ -62,7 +57,6 @@ export function loadPersistedWorkspace(): PersistedWorkspace | null {
     return {
       presetId,
       texts,
-      modelId,
       currency,
       requestsPerDay: clampRequestsPerDay(requestsPerDay),
       replyTokens: clampReplyTokens(replyTokens),
@@ -87,7 +81,6 @@ export function defaultWorkspaceSnapshot(
   return {
     presetId: defaultPresetId,
     texts,
-    modelId: defaultModelId,
     currency: "INR",
     requestsPerDay: DEFAULT_REQUESTS_PER_DAY,
     replyTokens: DEFAULT_REPLY_TOKENS,

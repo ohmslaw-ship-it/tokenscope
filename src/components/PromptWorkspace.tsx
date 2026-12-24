@@ -1,16 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { MotionConfig } from "motion/react";
 
-import { CompareView } from "@/components/CompareView";
-import { CostHero } from "@/components/CostHero";
-import { EntranceBlock, PageEntranceProvider } from "@/components/PageEntrance";
-import { RequestFlow } from "@/components/RequestFlow";
-import { TopBar, type WorkspaceView } from "@/components/TopBar";
-import { usePageEntrance } from "@/hooks/usePageEntrance";
-import { ENTRANCE_DELAYS_MS } from "@/lib/entrance";
-import { defaultModelId, getModelById } from "@/data/models";
+import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
+import { AppEditorCard } from "@/components/app/AppEditorCard";
+import { AppResultsColumn } from "@/components/app/AppResultsColumn";
+import { Container } from "@/components/landing/Container";
+import { SiteFooter } from "@/components/landing/SiteFooter";
+import { SiteHeader } from "@/components/landing/SiteHeader";
 import type { SectionId } from "@/data/sample";
 import { useTokens } from "@/hooks/useTokens";
 import {
@@ -19,6 +17,7 @@ import {
   type CostCurrency,
 } from "@/lib/cost";
 import { savePersistedWorkspace, type PersistedWorkspace } from "@/lib/persist";
+import { useSelectedModelId } from "@/lib/selectedModelStore";
 import { analyze, applySuggestionToText, type Suggestion } from "@/lib/trim";
 
 const UNDO_MS = 6_000;
@@ -31,7 +30,7 @@ type UndoState = {
 
 export function PromptWorkspace() {
   const restoreRef = useRef(false);
-  const [modelId, setModelId] = useState(defaultModelId);
+  const modelId = useSelectedModelId();
   const [currency, setCurrency] = useState<CostCurrency>("INR");
   const [requestsPerDay, setRequestsPerDay] = useState(DEFAULT_REQUESTS_PER_DAY);
   const [replyTokens, setReplyTokens] = useState(DEFAULT_REPLY_TOKENS);
@@ -39,14 +38,12 @@ export function PromptWorkspace() {
   const onRestore = useCallback(
     (data: {
       presetId: string;
-      modelId: string;
       currency: CostCurrency;
       requestsPerDay: number;
       replyTokens: number;
     }) => {
       if (restoreRef.current) return;
       restoreRef.current = true;
-      setModelId(data.modelId);
       setCurrency(data.currency);
       setRequestsPerDay(data.requestsPerDay);
       setReplyTokens(data.replyTokens);
@@ -74,14 +71,19 @@ export function PromptWorkspace() {
     [sections],
   );
 
-  const entrance = usePageEntrance(tokenReady);
-  const [view, setView] = useState<WorkspaceView>("inspect");
-  const [hoveredSuggestionId, setHoveredSuggestionId] = useState<string | null>(null);
+  const [hoveredSuggestionId, setHoveredSuggestionId] = useState<string | null>(
+    null,
+  );
   const [undo, setUndo] = useState<UndoState | null>(null);
-  const selectedModel = getModelById(modelId);
 
   const promptSectionsForAnalyze = useMemo(
-    () => sections.map(({ id, label, text, cuttable }) => ({ id, label, text, cuttable })),
+    () =>
+      sections.map(({ id, label, text, cuttable }) => ({
+        id,
+        label,
+        text,
+        cuttable,
+      })),
     [sections],
   );
 
@@ -91,7 +93,9 @@ export function PromptWorkspace() {
   );
 
   const hoveredSuggestion = useMemo(
-    () => suggestions.find((suggestion) => suggestion.id === hoveredSuggestionId) ?? null,
+    () =>
+      suggestions.find((suggestion) => suggestion.id === hoveredSuggestionId) ??
+      null,
     [suggestions, hoveredSuggestionId],
   );
 
@@ -139,114 +143,76 @@ export function PromptWorkspace() {
   }, [resetToPreset]);
 
   useEffect(() => {
+    if (!tokenReady) return;
     const payload: PersistedWorkspace = {
       presetId,
       texts: textsForPersist,
-      modelId,
       currency,
       requestsPerDay,
       replyTokens,
     };
-    const timer = setTimeout(() => savePersistedWorkspace(payload), PERSIST_DEBOUNCE_MS);
+    const timer = setTimeout(
+      () => savePersistedWorkspace(payload),
+      PERSIST_DEBOUNCE_MS,
+    );
     return () => clearTimeout(timer);
-  }, [presetId, textsForPersist, modelId, currency, requestsPerDay, replyTokens]);
+  }, [
+    presetId,
+    textsForPersist,
+    currency,
+    requestsPerDay,
+    replyTokens,
+    tokenReady,
+  ]);
+
+  if (!tokenReady) {
+    return (
+      <div className="min-h-screen bg-bg">
+        <SiteHeader variant="app" trailing={<AppCurrencySwitch currency={currency} onChange={setCurrency} />} />
+        <Container>
+          <p className="py-16 text-[15px] text-muted">Loading tokens…</p>
+        </Container>
+      </div>
+    );
+  }
 
   return (
-    <PageEntranceProvider value={entrance}>
-      <div className="relative min-h-screen bg-bg min-[1100px]:h-screen min-[1100px]:overflow-hidden">
-        <div
-          aria-hidden
-          className="pointer-events-none fixed top-[-380px] left-[-200px] z-0 h-[900px] w-[1300px]"
-          style={{
-            background:
-              "radial-gradient(closest-side, rgba(40,70,130,.32), transparent)",
-          }}
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-bg">
+        <SiteHeader
+          variant="app"
+          trailing={
+            <AppCurrencySwitch currency={currency} onChange={setCurrency} />
+          }
         />
-        <div className="relative z-10 min-h-screen min-[1100px]:h-full">
-          <div className="px-6 min-[1100px]:px-16">
-            <EntranceBlock delayMs={ENTRANCE_DELAYS_MS.topBar}>
-              <TopBar
-                view={view}
-                onViewChange={setView}
-                selectedModel={selectedModel}
-                onSelectModel={setModelId}
-                currency={currency}
-                onCurrencyChange={setCurrency}
-                usedTokens={total + replyTokens}
-                contextWindow={selectedModel.contextWindow}
+        <main>
+          <Container className="ap-workspace">
+            <div className="ap-editor-col">
+              <AppEditorCard
+                sections={sections}
                 presetId={presetId}
                 presetName={activePreset.name}
                 presetEdited={isEdited}
                 onSelectPreset={handleSelectPreset}
+                onResetSample={isEdited ? handleResetSample : undefined}
+                suggestions={suggestions}
+                undoSectionId={undo?.sectionId ?? null}
+                hoveredSuggestion={hoveredSuggestion}
+                onHoverSuggestion={setHoveredSuggestionId}
+                onApply={handleApply}
+                onUndo={handleUndo}
+                selectedModelId={modelId}
+                inputTokens={total}
+                outputTokens={replyTokens}
+                requestsPerDay={requestsPerDay}
+                currency={currency}
               />
-            </EntranceBlock>
-          </div>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={view}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: entrance.reducedMotion ? 0 : 0.2,
-              }}
-            >
-              {view === "inspect" ? (
-                <>
-                  <div className="px-6 pt-8 min-[1100px]:absolute min-[1100px]:inset-x-16 min-[1100px]:top-[110px] min-[1100px]:px-0 min-[1100px]:pt-0">
-                    <CostHero
-                      selectedModel={selectedModel}
-                      inputTokens={total}
-                      outputTokens={replyTokens}
-                      requestsPerDay={requestsPerDay}
-                      onRequestsPerDayChange={setRequestsPerDay}
-                      currency={currency}
-                      onSelectModel={setModelId}
-                      costFlowReady={entrance.costFlowReady}
-                      animateCostRoll={!entrance.reducedMotion}
-                    />
-                  </div>
-                  <RequestFlow
-                    sections={sections}
-                    model={selectedModel}
-                    currency={currency}
-                    costFlowReady={entrance.costFlowReady}
-                    animateCostRoll={!entrance.reducedMotion}
-                    replyTokens={replyTokens}
-                    onReplyTokensChange={setReplyTokens}
-                    requestsPerDay={requestsPerDay}
-                    suggestions={suggestions}
-                    undoSectionId={undo?.sectionId ?? null}
-                    hoveredSuggestion={hoveredSuggestion}
-                    onHoverSuggestion={setHoveredSuggestionId}
-                    onApply={handleApply}
-                    onUndo={handleUndo}
-                    showResetSample={isEdited}
-                    onResetSample={handleResetSample}
-                  />
-                </>
-              ) : (
-                <div className="px-6 pt-8 min-[1100px]:absolute min-[1100px]:inset-x-16 min-[1100px]:top-[110px] min-[1100px]:px-0 min-[1100px]:pt-0">
-                  <CompareView
-                    sections={sections}
-                    selectedModel={selectedModel}
-                    inputTokens={total}
-                    outputTokens={replyTokens}
-                    requestsPerDay={requestsPerDay}
-                    currency={currency}
-                    onSelectModel={setModelId}
-                    onViewChange={setView}
-                    costFlowReady={entrance.costFlowReady}
-                    animateCostRoll={!entrance.reducedMotion}
-                    showResetSample={isEdited}
-                    onResetSample={handleResetSample}
-                  />
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+            </div>
+            <AppResultsColumn placeholder />
+          </Container>
+        </main>
+        <SiteFooter />
       </div>
-    </PageEntranceProvider>
+    </MotionConfig>
   );
 }
