@@ -9,13 +9,13 @@
   --color-fg: #e6e8ee;
   --color-muted: #8a91a1;
   --color-faint: #4b5266;
-  --color-sys: #4c5a78;
-  --color-ex: #6e7fa3;
-  --color-usr: #a3b1cf;
+  --color-sys: #1f7a7a;
+  --color-ex: #2fae8f;
+  --color-usr: #7fd67a;
   --color-rep: #c8f560;
-  --color-sys-label: #8d9cb8;
-  --color-ex-label: #8596b3;
-  --color-usr-label: #a3b1cf;
+  --color-sys-label: #5cb8b8;
+  --color-ex-label: #5fd4ad;
+  --color-usr-label: #a8e8a3;
   --color-on-seg: #0e1016;
   --color-surface: #161922;
   --color-surface-2: #1e2230;
@@ -85,13 +85,32 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.hx-fig number-flow-react::part(group) {
-  margin-inline: -0.17em;
+.hx-fig number-flow-react::part(group),
+number-flow-react.hx-fig::part(group) {
+  margin-inline: -0.22em;
   letter-spacing: 0;
 }
 
-.hx-fig number-flow-react::part(symbol) {
+.hx-fig number-flow-react::part(symbol),
+number-flow-react.hx-fig::part(symbol) {
   margin-right: -0.08em;
+}
+
+number-flow-react.hx-fig {
+  font-kerning: none;
+}
+
+.hx-seg-label number-flow-react::part(group) {
+  margin-inline: -0.22em;
+  letter-spacing: 0;
+}
+
+.hx-seg-label number-flow-react::part(symbol) {
+  margin-right: -0.08em;
+}
+
+.hx-seg-label number-flow-react {
+  font-kerning: none;
 }
 
 .hx-editor {
