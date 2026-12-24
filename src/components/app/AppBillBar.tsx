@@ -9,6 +9,7 @@ import {
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
+import { barSegTransition, flowTimingDefault } from "@/lib/numberFlowTiming";
 
 const SEGMENT_KEYS = ["system", "examples", "user", "reply"] as const;
 
@@ -31,6 +32,8 @@ type AppBillBarProps = {
   currency: CostCurrency;
   animated: boolean;
   className?: string;
+  /** When false, parent owns NumberFlowGroup (summary band). */
+  grouped?: boolean;
 };
 
 function partValue(partUsd: number, currency: CostCurrency): number {
@@ -42,6 +45,7 @@ export function AppBillBar({
   currency,
   animated,
   className = "",
+  grouped = true,
 }: AppBillBarProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -50,16 +54,13 @@ export function AppBillBar({
     maximumFractionDigits: 0,
   };
 
-  const segTransition = { duration: 0.3, ease: "easeOut" as const };
-  const flowTiming = {
-    transformTiming: { duration: 300, easing: "ease-out" },
-    spinTiming: { duration: 300, easing: "ease-out" },
-  };
+  const segTransition = barSegTransition;
+  const flowTiming = flowTimingDefault;
 
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
-  return (
-    <NumberFlowGroup>
+  const body = (
+    <>
       <div className={`ap-bill-strip ${className}`.trim()}>
         {SEGMENT_KEYS.map((key) => (
           <motion.div
@@ -96,6 +97,9 @@ export function AppBillBar({
           </span>
         ))}
       </motion.div>
-    </NumberFlowGroup>
+    </>
   );
+
+  if (!grouped) return body;
+  return <NumberFlowGroup>{body}</NumberFlowGroup>;
 }

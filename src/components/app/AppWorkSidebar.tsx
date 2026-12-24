@@ -1,15 +1,20 @@
 "use client";
 
+import NumberFlow from "@number-flow/react";
+
 import { AppModelRanking } from "@/components/app/AppModelRanking";
 import type { ModelDefinition } from "@/data/models";
 import type { SectionId } from "@/data/sample";
 import type { BillCounts } from "@/lib/heroBill";
 import {
-  formatCostInteger,
   removedInputMonthlySavingsDisplay,
   type CostCurrency,
 } from "@/lib/cost";
+import {
+  costFlowLocale,
+} from "@/lib/cost";
 import { FX_INR_PER_USD, PRICES_AS_OF } from "@/lib/heroBill";
+import { flowTimingDefault } from "@/lib/numberFlowTiming";
 import type { Suggestion } from "@/lib/trim";
 
 const formatCount = (value: number) =>
@@ -96,8 +101,11 @@ export function AppWorkSidebar({
               currency,
             );
             if (savingsDisplay <= 0) return null;
-            const symbol = currency === "INR" ? "₹" : "$";
-            const savings = `${symbol}${formatCostInteger(savingsDisplay, currency)}`;
+            const moneyFormat = {
+              style: "currency" as const,
+              currency,
+              maximumFractionDigits: 0,
+            };
             return (
               <div
                 key={suggestion.id}
@@ -107,7 +115,15 @@ export function AppWorkSidebar({
               >
                 <p className="ap-trim-text">
                   {trimLead(suggestion)}
-                  <span className="ap-trim-save">{savings}/mo</span>
+                  <NumberFlow
+                    value={savingsDisplay}
+                    locales={costFlowLocale(currency)}
+                    format={moneyFormat}
+                    animated={animated}
+                    className="ap-trim-save ap-money-flow"
+                    {...flowTimingDefault}
+                  />
+                  /mo
                 </p>
                 <button
                   type="button"

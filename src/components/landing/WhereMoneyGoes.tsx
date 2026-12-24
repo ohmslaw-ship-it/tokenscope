@@ -1,6 +1,6 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import {
   useCallback,
@@ -17,11 +17,15 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
 import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 import {
+  barRowTransition,
+  barSegTransition,
+  flowTimingDefault,
+} from "@/lib/numberFlowTiming";
+import {
   setSelectedModelId,
   useSelectedModelId,
 } from "@/lib/selectedModelStore";
 
-const STRIP_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 /** HERO_MODEL_IDS with Hydrogen before Grok (Hydrogen costs more per month). */
 const ROW_ORDER: string[] = [
@@ -73,10 +77,6 @@ const rowsVariants = {
 
 const rowVariants = { hidden: {}, shown: {} };
 
-const growVariants = {
-  hidden: { scaleX: 0 },
-  shown: { scaleX: 1, transition: { duration: 0.55, ease: STRIP_EASE } },
-};
 
 function presetCounts(fields: HeroField[]) {
   let system = 0;
@@ -126,6 +126,8 @@ function Row({
     return () => ro.disconnect();
   }, [row.ofAstraPct]);
 
+  const widthPct = Math.max(row.ofAstraPct, 0);
+
   return (
     <motion.button
       type="button"
@@ -140,17 +142,20 @@ function Row({
         <motion.span
           ref={fillRef}
           className={tight ? "rk-fill rk-fill--tight" : "rk-fill"}
-          variants={growVariants}
-          style={{ width: Math.max(row.ofAstraPct, 0) + "%" }}
+          initial={false}
+          animate={{ width: `${widthPct}%` }}
+          transition={barRowTransition}
         >
           {PART_KEYS.map((part) => (
-            <span
+            <motion.span
               key={part}
               className={"rk-seg " + SEG_CLASS[part]}
               data-seg=""
               data-model={row.id}
               data-part={part}
-              style={{ flexGrow: row.bill.parts[part].usd }}
+              initial={false}
+              animate={{ flexGrow: row.bill.parts[part].usd }}
+              transition={barSegTransition}
             />
           ))}
         </motion.span>
@@ -161,7 +166,8 @@ function Row({
           locales="en-IN"
           format={INR_FORMAT}
           animated={!reduced}
-          className="rk-total font-mono tabular-nums"
+          className="rk-total ap-money-flow"
+          {...flowTimingDefault}
         />
       </span>
     </motion.button>
@@ -262,25 +268,27 @@ export function WhereMoneyGoes(props: HeroPreset) {
             The reply is most of the bill, on every model.
           </p>
 
-          <motion.div
-            className="rk-rows"
-            initial={reduced ? false : "hidden"}
-            whileInView={reduced ? undefined : "shown"}
-            viewport={{ once: true, amount: 0.3 }}
-            variants={rowsVariants}
-            onPointerMove={onPointerMove}
-            onPointerLeave={clearTip}
-          >
-            {rows.map((row) => (
-              <Row
-                key={row.id}
-                row={row}
-                pressed={selectedId === row.id}
-                reduced={reduced}
-                onSelect={() => setSelectedModelId(row.id)}
-              />
-            ))}
-          </motion.div>
+          <NumberFlowGroup>
+            <motion.div
+              className="rk-rows"
+              initial={reduced ? false : "hidden"}
+              whileInView={reduced ? undefined : "shown"}
+              viewport={{ once: true, amount: 0.3 }}
+              variants={rowsVariants}
+              onPointerMove={onPointerMove}
+              onPointerLeave={clearTip}
+            >
+              {rows.map((row) => (
+                <Row
+                  key={row.id}
+                  row={row}
+                  pressed={selectedId === row.id}
+                  reduced={reduced}
+                  onSelect={() => setSelectedModelId(row.id)}
+                />
+              ))}
+            </motion.div>
+          </NumberFlowGroup>
 
           <p className="rk-breakdown">
             <span className="rk-breakdown-model">{selected.model.name}</span>

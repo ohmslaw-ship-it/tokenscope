@@ -8,6 +8,11 @@ import {
   PRICES_AS_OF,
   type BillResult,
 } from "@/lib/heroBill";
+import {
+  barSegTransition,
+  flowTimingModel,
+  flowTimingQuick,
+} from "@/lib/numberFlowTiming";
 
 const MODEL_EASE: [number, number, number, number] = [0.65, 0, 0.35, 1];
 
@@ -43,24 +48,10 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
   const growTransition =
     changeKind === "model"
       ? { duration: 0.6, ease: MODEL_EASE }
-      : { duration: 0.2, ease: "easeOut" as const };
+      : barSegTransition;
 
   const flowTiming =
-    changeKind === "model"
-      ? {
-          transformTiming: {
-            duration: 600,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-          },
-          spinTiming: {
-            duration: 600,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-          },
-        }
-      : {
-          transformTiming: { duration: 200, easing: "ease-out" },
-          spinTiming: { duration: 200, easing: "ease-out" },
-        };
+    changeKind === "model" ? flowTimingModel : flowTimingQuick;
 
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
@@ -73,7 +64,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
               key={key}
               className="hx-seg"
               style={{ background: SEGMENT_VARS[key] }}
-              initial={{ flexGrow: bill.parts[key].usd }}
+              initial={false}
               animate={{ flexGrow: bill.parts[key].usd }}
               transition={growTransition}
             >
@@ -83,6 +74,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
                   locales="en-IN"
                   format={INR_FORMAT}
                   animated={animated}
+                  className="ap-money-flow"
                   {...flowTiming}
                 />
               </span>
@@ -105,7 +97,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
               locales="en-IN"
               format={INR_FORMAT}
               animated={animated}
-              className="font-mono tabular-nums text-fg"
+              className="ap-money-flow text-fg"
               {...flowTiming}
             />
             {key === "reply" ? (

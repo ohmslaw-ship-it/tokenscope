@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MotionConfig } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 
 import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
 import { AppEditorCard } from "@/components/app/AppEditorCard";
@@ -22,7 +22,10 @@ import {
 import { savePersistedWorkspace, type PersistedWorkspace } from "@/lib/persist";
 import { useSelectedModelId } from "@/lib/selectedModelStore";
 import { useAppBill } from "@/lib/useAppBill";
+import { BAR_ROW_EASE } from "@/lib/numberFlowTiming";
 import { analyze, applySuggestionToText, type Suggestion } from "@/lib/trim";
+
+const APP_INTRO_EASE = BAR_ROW_EASE;
 
 const UNDO_MS = 6_000;
 const PERSIST_DEBOUNCE_MS = 400;
@@ -207,20 +210,31 @@ export function PromptWorkspace() {
         />
         <main>
           <Container className="ap-page">
-            <AppSummaryBand
-              model={model}
-              monthlyValue={monthlyValue}
-              currency={currency}
-              requestsPerDay={requestsPerDay}
-              onRequestsPerDayChange={setRequestsPerDay}
-              replyTokens={replyTokens}
-              onReplyTokensChange={setReplyTokens}
-              bill={bill}
-              animated={animated}
-            />
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: APP_INTRO_EASE }}
+            >
+              <AppSummaryBand
+                model={model}
+                monthlyValue={monthlyValue}
+                currency={currency}
+                requestsPerDay={requestsPerDay}
+                onRequestsPerDayChange={setRequestsPerDay}
+                replyTokens={replyTokens}
+                onReplyTokensChange={setReplyTokens}
+                bill={bill}
+                animated={animated}
+              />
+            </motion.div>
 
             <div className="ap-work-area">
-              <div className="ap-work-editor">
+              <motion.div
+                className="ap-work-editor"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: APP_INTRO_EASE, delay: 0.06 }}
+              >
                 <AppEditorCard
                   sections={sections}
                   presetId={presetId}
@@ -230,8 +244,13 @@ export function PromptWorkspace() {
                   onResetSample={isEdited ? handleResetSample : undefined}
                   hoveredSuggestion={hoveredSuggestion}
                 />
-              </div>
+              </motion.div>
 
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: APP_INTRO_EASE, delay: 0.12 }}
+              >
               <AppWorkSidebar
                 model={model}
                 currency={currency}
@@ -247,6 +266,7 @@ export function PromptWorkspace() {
                 onUndo={handleUndo}
                 animated={animated}
               />
+              </motion.div>
             </div>
           </Container>
         </main>

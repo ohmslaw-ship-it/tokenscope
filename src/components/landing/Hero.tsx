@@ -17,6 +17,7 @@ import {
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS } from "@/lib/heroBill";
 import type { HeroPreset } from "@/lib/heroPreset";
+import { flowTimingModel, flowTimingQuick } from "@/lib/numberFlowTiming";
 
 const INTRO_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -49,6 +50,8 @@ export function Hero(props: HeroPreset) {
     setChangeKind("model");
   }
   const barChangeKind = modelChanged ? "model" : changeKind;
+  const heroFlowTiming =
+    barChangeKind === "model" ? flowTimingModel : flowTimingQuick;
 
   const setText = useCallback(
     (id: Parameters<typeof liveSetText>[0], text: string) => {
@@ -123,6 +126,7 @@ export function Hero(props: HeroPreset) {
                     format={INR_FORMAT}
                     animated={!reduced}
                     className="hx-fig hx-bill text-[54px] font-medium leading-none whitespace-nowrap text-fg min-[901px]:text-[64px]"
+                    {...heroFlowTiming}
                   />
                 </NumberFlowGroup>
                 <p className="hx-bill-sub mt-3 text-[15px] text-muted">

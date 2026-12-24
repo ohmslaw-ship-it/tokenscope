@@ -91,80 +91,28 @@ number-flow-react.ap-monthly-fig {
   font-family: var(--font-sans);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  font-kerning: none;
-  font-feature-settings: "tnum" 1, "lnum" 1;
   letter-spacing: -0.025em;
-  --number-flow-mask-width: 0;
-  --number-flow-mask-height: 0;
 }
 
+.ap-money-flow,
 number-flow-react.ap-money-flow,
 number-flow-react.rk-total,
 .hx-seg-label number-flow-react {
-  letter-spacing: 0;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-kerning: none;
-  font-feature-settings: "tnum" 1, "lnum" 1;
-  --number-flow-mask-width: 0;
-  --number-flow-mask-height: 0;
 }
 
-number-flow-react.hx-bill::part(left),
-number-flow-react.hx-bill::part(right),
-number-flow-react.hx-bill::part(number),
-number-flow-react.hx-bill::part(digit),
-number-flow-react.hx-bill::part(symbol),
-number-flow-react.hx-bill::part(integer),
-number-flow-react.hx-bill::part(group),
-number-flow-react.hx-bill::part(currency),
-number-flow-react.hx-slab-fig::part(left),
-number-flow-react.hx-slab-fig::part(right),
-number-flow-react.hx-slab-fig::part(number),
-number-flow-react.hx-slab-fig::part(digit),
-number-flow-react.hx-slab-fig::part(symbol),
-number-flow-react.hx-slab-fig::part(integer),
-number-flow-react.hx-slab-fig::part(group),
-number-flow-react.hx-slab-fig::part(currency),
-number-flow-react.ap-monthly-fig::part(left),
-number-flow-react.ap-monthly-fig::part(right),
-number-flow-react.ap-monthly-fig::part(number),
-number-flow-react.ap-monthly-fig::part(digit),
-number-flow-react.ap-monthly-fig::part(symbol),
-number-flow-react.ap-monthly-fig::part(integer),
-number-flow-react.ap-monthly-fig::part(group),
-number-flow-react.ap-monthly-fig::part(currency) {
-  letter-spacing: inherit;
-  margin-inline: 0;
-  padding-inline: 0;
-}
-
-number-flow-react.ap-money-flow::part(left),
-number-flow-react.ap-money-flow::part(right),
-number-flow-react.ap-money-flow::part(number),
-number-flow-react.ap-money-flow::part(digit),
-number-flow-react.ap-money-flow::part(symbol),
-number-flow-react.ap-money-flow::part(integer),
 number-flow-react.ap-money-flow::part(group),
-number-flow-react.ap-money-flow::part(currency),
-number-flow-react.rk-total::part(left),
-number-flow-react.rk-total::part(right),
-number-flow-react.rk-total::part(number),
-number-flow-react.rk-total::part(digit),
-number-flow-react.rk-total::part(symbol),
-number-flow-react.rk-total::part(integer),
 number-flow-react.rk-total::part(group),
-number-flow-react.rk-total::part(currency),
-.hx-seg-label number-flow-react::part(left),
-.hx-seg-label number-flow-react::part(right),
-.hx-seg-label number-flow-react::part(number),
-.hx-seg-label number-flow-react::part(digit),
-.hx-seg-label number-flow-react::part(symbol),
-.hx-seg-label number-flow-react::part(integer),
-.hx-seg-label number-flow-react::part(group),
-.hx-seg-label number-flow-react::part(currency) {
+.hx-seg-label number-flow-react::part(group) {
   letter-spacing: 0;
-  margin-inline: 0;
-  padding-inline: 0;
+  margin-inline: -0.15em;
+}
+
+number-flow-react.ap-money-flow::part(symbol),
+number-flow-react.rk-total::part(symbol),
+.hx-seg-label number-flow-react::part(symbol) {
+  margin-right: -0.06em;
 }
 
 .hx-editor {
@@ -671,11 +619,12 @@ button.hx-fold:hover {
 
 .rk-fill {
   display: flex;
-  gap: 3px;
+  gap: 2px;
   height: 40px;
   min-width: 6px;
   overflow: hidden;
   transform-origin: left;
+  border-radius: 8px;
 }
 
 .rk-fill--tight {
@@ -1214,7 +1163,7 @@ button.hx-fold:hover {
 
 .ap-bill-strip {
   display: flex;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   height: 68px;
   border-radius: 12px;

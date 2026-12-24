@@ -1,6 +1,6 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -12,6 +12,11 @@ import {
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
+import {
+  barRowTransition,
+  barSegTransition,
+  flowTimingDefault,
+} from "@/lib/numberFlowTiming";
 import {
   setSelectedModelId,
   useSelectedModelId,
@@ -112,13 +117,15 @@ function ModelRow({
           className={tight ? "rk-fill rk-fill--tight ap-rk-fill" : "rk-fill ap-rk-fill"}
           initial={false}
           animate={{ width: `${widthPct}%` }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          transition={barRowTransition}
         >
           {PART_KEYS.map((part) => (
-            <span
+            <motion.span
               key={part}
               className={"rk-seg " + SEG_CLASS[part]}
-              style={{ flexGrow: row.bill.parts[part].usd }}
+              initial={false}
+              animate={{ flexGrow: row.bill.parts[part].usd }}
+              transition={barSegTransition}
             />
           ))}
         </motion.span>
@@ -134,6 +141,7 @@ function ModelRow({
           format={moneyFormat}
           animated={animated}
           className="rk-total ap-money-flow ap-rk-total"
+          {...flowTimingDefault}
         />
       </span>
     </button>
@@ -180,23 +188,25 @@ export function AppModelRanking({
   return (
     <div className="ap-model-ranking ap-sidebar-section">
       <h2 className="ap-results-heading">Models</h2>
-      <div
-        id="ap-model-list"
-        className="rk-rows ap-model-rows"
-        role="listbox"
-        aria-label="Compare monthly cost by model"
-      >
-        {rows.map((row) => (
-          <ModelRow
-            key={row.id}
-            row={row}
-            pressed={selectedId === row.id}
-            animated={animated}
-            currency={currency}
-            onSelect={() => setSelectedModelId(row.id)}
-          />
-        ))}
-      </div>
+      <NumberFlowGroup>
+        <div
+          id="ap-model-list"
+          className="rk-rows ap-model-rows"
+          role="listbox"
+          aria-label="Compare monthly cost by model"
+        >
+          {rows.map((row) => (
+            <ModelRow
+              key={row.id}
+              row={row}
+              pressed={selectedId === row.id}
+              animated={animated}
+              currency={currency}
+              onSelect={() => setSelectedModelId(row.id)}
+            />
+          ))}
+        </div>
+      </NumberFlowGroup>
     </div>
   );
 }

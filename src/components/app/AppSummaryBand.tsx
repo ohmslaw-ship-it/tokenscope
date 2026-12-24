@@ -12,6 +12,7 @@ import {
   type CostCurrency,
 } from "@/lib/cost";
 import type { BillResult } from "@/lib/heroBill";
+import { flowTimingDefault } from "@/lib/numberFlowTiming";
 
 const formatCount = (value: number) =>
   new Intl.NumberFormat("en-IN").format(value);
@@ -49,17 +50,17 @@ export function AppSummaryBand({
 
   return (
     <section className="ap-summary" aria-label="Monthly cost summary">
+      <NumberFlowGroup>
       <div className="ap-summary-top">
         <div className="ap-summary-cost">
-          <NumberFlowGroup>
             <NumberFlow
               value={monthlyValue}
               locales={locale}
               format={moneyFormat}
               animated={animated}
               className="hx-fig hx-bill ap-monthly-fig font-medium leading-none whitespace-nowrap text-fg"
+              {...flowTimingDefault}
             />
-          </NumberFlowGroup>
           <p className="ap-monthly-sub">
             per month on{" "}
             <strong className="font-medium text-fg">{model.name}</strong> at{" "}
@@ -97,8 +98,14 @@ export function AppSummaryBand({
       </div>
 
       <div className="ap-summary-bar-wrap">
-        <AppBillBar bill={bill} currency={currency} animated={animated} />
+        <AppBillBar
+          bill={bill}
+          currency={currency}
+          animated={animated}
+          grouped={false}
+        />
       </div>
+      </NumberFlowGroup>
     </section>
   );
 }
