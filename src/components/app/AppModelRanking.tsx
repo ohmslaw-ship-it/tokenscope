@@ -2,7 +2,6 @@
 
 import NumberFlow from "@number-flow/react";
 import { motion } from "motion/react";
-// motion used in ModelRow fill
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
@@ -74,6 +73,7 @@ function ModelRow({
     currency,
     maximumFractionDigits: 0,
   };
+  const widthPct = Math.max(row.ofAstraPct, 0);
 
   useEffect(() => {
     const el = fillRef.current;
@@ -83,31 +83,36 @@ function ModelRow({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [row.ofAstraPct]);
+  }, [widthPct]);
+
+  const totalValue =
+    currency === "INR"
+      ? row.bill.total
+      : displayValueFromMonthlyUsd(billUsd(row.bill), currency);
 
   return (
     <button
       type="button"
+      role="option"
       className="rk-row ap-model-row"
       data-pressed={pressed ? "" : undefined}
-      aria-pressed={pressed}
+      aria-selected={pressed}
       onClick={onSelect}
     >
       <span
         className={
-          pressed ? "rk-model-name text-fg" : "rk-model-name text-muted"
+          pressed ? "rk-model-name ap-rk-name text-fg" : "rk-model-name ap-rk-name text-muted"
         }
       >
         {row.model.name}
       </span>
-      <span className="rk-strip">
+      <span className="rk-strip ap-rk-strip">
         <motion.span
           ref={fillRef}
-          className={tight ? "rk-fill rk-fill--tight" : "rk-fill"}
-          initial={animated ? { scaleX: 0 } : false}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          style={{ width: Math.max(row.ofAstraPct, 0) + "%" }}
+          className={tight ? "rk-fill rk-fill--tight ap-rk-fill" : "rk-fill ap-rk-fill"}
+          initial={false}
+          animate={{ width: `${widthPct}%` }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
         >
           {PART_KEYS.map((part) => (
             <span
@@ -120,21 +125,15 @@ function ModelRow({
       </span>
       <span
         className={
-          pressed
-            ? "rk-amount text-fg"
-            : "rk-amount text-muted"
+          pressed ? "rk-amount ap-rk-amount text-fg" : "rk-amount ap-rk-amount text-muted"
         }
       >
         <NumberFlow
-          value={
-            currency === "INR"
-              ? row.bill.total
-              : displayValueFromMonthlyUsd(billUsd(row.bill), currency)
-          }
+          value={totalValue}
           locales={locale}
           format={moneyFormat}
           animated={animated}
-          className="rk-total tabular-nums"
+          className="rk-total ap-money-flow ap-rk-total"
         />
       </span>
     </button>
@@ -179,7 +178,7 @@ export function AppModelRanking({
   }, [counts, replyTokens, requestsPerDay]);
 
   return (
-    <div className="ap-model-ranking">
+    <div className="ap-model-ranking ap-sidebar-section">
       <h2 className="ap-results-heading">Models</h2>
       <div
         id="ap-model-list"

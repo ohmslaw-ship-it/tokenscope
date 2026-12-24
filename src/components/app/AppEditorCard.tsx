@@ -89,7 +89,7 @@ export function AppEditorCard({
         <div ref={rootRef} className="ap-editor-controls">
           <button
             type="button"
-            className="ap-text-btn"
+            className="ap-preset-trigger"
             aria-haspopup="listbox"
             aria-expanded={open}
             aria-controls={listId}
@@ -99,22 +99,35 @@ export function AppEditorCard({
             }}
             onKeyDown={onTriggerKeyDown}
           >
-            Sample: {presetName}
-            {presetEdited ? " (edited)" : ""}
+            <span>
+              Sample: {presetName}
+              {presetEdited ? " (edited)" : ""}
+            </span>
+            <svg
+              width="10"
+              height="10"
+              viewBox="0 0 10 10"
+              aria-hidden
+              className="ap-preset-chevron"
+            >
+              <path
+                d="M2 3.5L5 6.5L8 3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
           {presetEdited && onResetSample ? (
-            <>
-              <span className="ap-control-sep" aria-hidden>
-                ·
-              </span>
-              <button
-                type="button"
-                className="ap-text-btn"
-                onClick={onResetSample}
-              >
-                Reset to sample
-              </button>
-            </>
+            <button
+              type="button"
+              className="ap-text-btn"
+              onClick={onResetSample}
+            >
+              Reset to sample
+            </button>
           ) : null}
           {open ? (
             <ul

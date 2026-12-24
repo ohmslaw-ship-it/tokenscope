@@ -3,18 +3,12 @@
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
 
-import {
-  FX_INR_PER_USD,
-  PRICES_AS_OF,
-  type BillResult,
-} from "@/lib/heroBill";
+import type { BillResult } from "@/lib/heroBill";
 import {
   costFlowLocale,
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
-
-const MODEL_EASE: [number, number, number, number] = [0.65, 0, 0.35, 1];
 
 const SEGMENT_KEYS = ["system", "examples", "user", "reply"] as const;
 
@@ -36,15 +30,10 @@ type AppBillBarProps = {
   bill: BillResult;
   currency: CostCurrency;
   animated: boolean;
-  changeKind: "model" | "text";
-  showPriceNote?: boolean;
   className?: string;
 };
 
-function partValue(
-  partUsd: number,
-  currency: CostCurrency,
-): number {
+function partValue(partUsd: number, currency: CostCurrency): number {
   return displayValueFromMonthlyUsd(partUsd, currency);
 }
 
@@ -52,8 +41,6 @@ export function AppBillBar({
   bill,
   currency,
   animated,
-  changeKind,
-  showPriceNote = true,
   className = "",
 }: AppBillBarProps) {
   const locale = costFlowLocale(currency);
@@ -63,27 +50,11 @@ export function AppBillBar({
     maximumFractionDigits: 0,
   };
 
-  const growTransition =
-    changeKind === "model"
-      ? { duration: 0.6, ease: MODEL_EASE }
-      : { duration: 0.2, ease: "easeOut" as const };
-
-  const flowTiming =
-    changeKind === "model"
-      ? {
-          transformTiming: {
-            duration: 600,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-          },
-          spinTiming: {
-            duration: 600,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-          },
-        }
-      : {
-          transformTiming: { duration: 200, easing: "ease-out" },
-          spinTiming: { duration: 200, easing: "ease-out" },
-        };
+  const segTransition = { duration: 0.3, ease: "easeOut" as const };
+  const flowTiming = {
+    transformTiming: { duration: 300, easing: "ease-out" },
+    spinTiming: { duration: 300, easing: "ease-out" },
+  };
 
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
@@ -96,9 +67,9 @@ export function AppBillBar({
               key={key}
               className="hx-seg"
               style={{ background: SEGMENT_VARS[key] }}
-              initial={{ flexGrow: bill.parts[key].usd }}
+              initial={false}
               animate={{ flexGrow: bill.parts[key].usd }}
-              transition={growTransition}
+              transition={segTransition}
             >
               <span className="hx-seg-label">
                 <NumberFlow
@@ -106,6 +77,7 @@ export function AppBillBar({
                   locales={locale}
                   format={moneyFormat}
                   animated={animated}
+                  className="ap-legend-flow ap-money-flow"
                   {...flowTiming}
                 />
               </span>
@@ -114,35 +86,29 @@ export function AppBillBar({
         </div>
       </div>
 
-      <div className="hx-legend ap-bill-legend">
+      <motion.div layout={false} className="ap-bill-legend">
         {SEGMENT_KEYS.map((key) => (
-          <div key={key} className="flex items-center gap-2">
+          <span key={key} className="ap-bill-legend-item">
             <span
               className="hx-legend-swatch"
               style={{ background: SEGMENT_VARS[key] }}
               aria-hidden
             />
-            <span className="font-medium text-fg">{LEGEND_LABELS[key]}</span>
+            <span className="ap-bill-legend-label">{LEGEND_LABELS[key]}</span>
             <NumberFlow
               value={partValue(bill.parts[key].usd, currency)}
               locales={locale}
               format={moneyFormat}
               animated={animated}
-              className="tabular-nums text-fg"
+              className="ap-legend-flow ap-money-flow"
               {...flowTiming}
             />
             {key === "reply" ? (
-              <span className="font-medium text-fg"> · {replyPct}%</span>
+              <span className="ap-bill-legend-pct"> · {replyPct}%</span>
             ) : null}
-          </div>
+          </span>
         ))}
-        {showPriceNote ? (
-          <p className="hx-price-note ap-price-note ml-auto w-full min-[901px]:ml-auto min-[901px]:w-auto">
-            Prices as of {PRICES_AS_OF} · ₹{FX_INR_PER_USD.toFixed(2)} to the
-            dollar
-          </p>
-        ) : null}
-      </div>
+      </motion.div>
     </NumberFlowGroup>
   );
 }

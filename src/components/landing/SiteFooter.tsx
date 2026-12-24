@@ -4,17 +4,25 @@ import { Container } from "@/components/landing/Container";
 import { FooterLiveLine } from "@/components/landing/FooterLiveLine";
 import { PRICES_AS_OF } from "@/data/models";
 
-export function SiteFooter() {
+type SiteFooterProps = {
+  variant?: "landing" | "app";
+};
+
+export function SiteFooter({ variant = "landing" }: SiteFooterProps) {
   return (
-    <footer className="ft-footer">
+    <footer className={`ft-footer ${variant === "app" ? "ft-footer--app" : ""}`}>
       <Container>
-        <div className="ft-top">
-          <h2 className="ft-title">Count before you ship.</h2>
-          <FooterLiveLine />
-        </div>
-        <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
-          Try your own prompt
-        </Link>
+        {variant === "landing" ? (
+          <>
+            <div className="ft-top">
+              <h2 className="ft-title">Count before you ship.</h2>
+              <FooterLiveLine />
+            </div>
+            <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
+              Try your own prompt
+            </Link>
+          </>
+        ) : null}
         <div className="ft-meta">
           <Link href="/" className="ft-wordmark">
             tokenscope
