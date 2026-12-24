@@ -122,7 +122,7 @@ export function Hero(props: HeroPreset) {
                     locales="en-IN"
                     format={INR_FORMAT}
                     animated={!reduced}
-                    className="hx-fig hx-bill font-mono text-[54px] font-medium leading-none tracking-[-0.06em] whitespace-nowrap text-fg min-[901px]:text-[64px]"
+                    className="hx-fig hx-bill font-mono text-[54px] font-medium leading-none whitespace-nowrap text-fg min-[901px]:text-[64px]"
                   />
                 </NumberFlowGroup>
                 <p className="hx-bill-sub mt-3 text-[15px] text-muted">

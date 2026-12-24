@@ -9,12 +9,12 @@
   --color-fg: #e6e8ee;
   --color-muted: #8a91a1;
   --color-faint: #4b5266;
-  --color-sys: #1f7a7a;
-  --color-ex: #2fae8f;
+  --color-sys: #2a6f97;
+  --color-ex: #1f9a8a;
   --color-usr: #7fd67a;
   --color-rep: #c8f560;
-  --color-sys-label: #5cb8b8;
-  --color-ex-label: #5fd4ad;
+  --color-sys-label: #6fa8d0;
+  --color-ex-label: #4fc9b5;
   --color-usr-label: #a8e8a3;
   --color-on-seg: #0e1016;
   --color-surface: #161922;
@@ -85,32 +85,80 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.hx-fig number-flow-react::part(group),
-number-flow-react.hx-fig::part(group) {
-  margin-inline: -0.22em;
-  letter-spacing: 0;
-}
-
-.hx-fig number-flow-react::part(symbol),
-number-flow-react.hx-fig::part(symbol) {
-  margin-right: -0.08em;
-}
-
-number-flow-react.hx-fig {
-  font-kerning: none;
-}
-
-.hx-seg-label number-flow-react::part(group) {
-  margin-inline: -0.22em;
-  letter-spacing: 0;
-}
-
-.hx-seg-label number-flow-react::part(symbol) {
-  margin-right: -0.08em;
-}
-
+number-flow-react.hx-fig,
+number-flow-react.hx-bill,
+number-flow-react.hx-slab-fig,
+number-flow-react.ap-monthly-fig,
+number-flow-react.ap-money-flow,
+number-flow-react.rk-total,
 .hx-seg-label number-flow-react {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
   font-kerning: none;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  --number-flow-mask-width: 0;
+  --number-flow-mask-height: 0;
+}
+
+number-flow-react.hx-fig::part(left),
+number-flow-react.hx-fig::part(right),
+number-flow-react.hx-fig::part(number),
+number-flow-react.hx-fig::part(digit),
+number-flow-react.hx-fig::part(symbol),
+number-flow-react.hx-fig::part(integer),
+number-flow-react.hx-fig::part(group),
+number-flow-react.hx-fig::part(currency),
+number-flow-react.hx-bill::part(left),
+number-flow-react.hx-bill::part(right),
+number-flow-react.hx-bill::part(number),
+number-flow-react.hx-bill::part(digit),
+number-flow-react.hx-bill::part(symbol),
+number-flow-react.hx-bill::part(integer),
+number-flow-react.hx-bill::part(group),
+number-flow-react.hx-bill::part(currency),
+number-flow-react.hx-slab-fig::part(left),
+number-flow-react.hx-slab-fig::part(right),
+number-flow-react.hx-slab-fig::part(number),
+number-flow-react.hx-slab-fig::part(digit),
+number-flow-react.hx-slab-fig::part(symbol),
+number-flow-react.hx-slab-fig::part(integer),
+number-flow-react.hx-slab-fig::part(group),
+number-flow-react.hx-slab-fig::part(currency),
+number-flow-react.ap-monthly-fig::part(left),
+number-flow-react.ap-monthly-fig::part(right),
+number-flow-react.ap-monthly-fig::part(number),
+number-flow-react.ap-monthly-fig::part(digit),
+number-flow-react.ap-monthly-fig::part(symbol),
+number-flow-react.ap-monthly-fig::part(integer),
+number-flow-react.ap-monthly-fig::part(group),
+number-flow-react.ap-monthly-fig::part(currency),
+number-flow-react.ap-money-flow::part(left),
+number-flow-react.ap-money-flow::part(right),
+number-flow-react.ap-money-flow::part(number),
+number-flow-react.ap-money-flow::part(digit),
+number-flow-react.ap-money-flow::part(symbol),
+number-flow-react.ap-money-flow::part(integer),
+number-flow-react.ap-money-flow::part(group),
+number-flow-react.ap-money-flow::part(currency),
+number-flow-react.rk-total::part(left),
+number-flow-react.rk-total::part(right),
+number-flow-react.rk-total::part(number),
+number-flow-react.rk-total::part(digit),
+number-flow-react.rk-total::part(symbol),
+number-flow-react.rk-total::part(integer),
+number-flow-react.rk-total::part(group),
+number-flow-react.rk-total::part(currency),
+.hx-seg-label number-flow-react::part(left),
+.hx-seg-label number-flow-react::part(right),
+.hx-seg-label number-flow-react::part(number),
+.hx-seg-label number-flow-react::part(digit),
+.hx-seg-label number-flow-react::part(symbol),
+.hx-seg-label number-flow-react::part(integer),
+.hx-seg-label number-flow-react::part(group),
+.hx-seg-label number-flow-react::part(currency) {
+  letter-spacing: 0;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 .hx-editor {
@@ -309,6 +357,16 @@ button.hx-fold:hover {
 
 .hx-usr {
   --seg: var(--color-usr);
+}
+
+.hx-editor .hx-tile.hx-usr {
+  border: 1px solid var(--color-hair);
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
+.hx-editor .hx-tile.hx-usr:hover {
+  background: color-mix(in srgb, var(--color-fg) 10%, var(--color-raised));
 }
 
 .hx-tiles-sm .hx-tile {
@@ -663,19 +721,8 @@ button.hx-fold:hover {
   font-size: 26px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.04em;
   color: var(--color-fg);
   white-space: nowrap;
-}
-
-.rk-total::part(symbol) {
-  margin-right: -0.08em;
-}
-
-.rk-total::part(group),
-number-flow-react.rk-total::part(group) {
-  margin-inline: -0.2em;
-  letter-spacing: 0;
 }
 
 .rk-breakdown {
@@ -1135,29 +1182,6 @@ number-flow-react.rk-total::part(group) {
 
 .ap-money-flow {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-kerning: none;
-}
-
-number-flow-react.ap-money-flow::part(group) {
-  margin-inline: -0.22em;
-  letter-spacing: 0;
-}
-
-number-flow-react.ap-money-flow::part(symbol) {
-  margin-right: -0.08em;
-}
-
-number-flow-react.ap-money-flow::part(currency),
-number-flow-react.ap-money-flow::part(prefix),
-number-flow-react.ap-money-flow::part(suffix) {
-  letter-spacing: -0.06em;
-}
-
-.hx-fig number-flow-react.ap-money-flow::part(group),
-number-flow-react.hx-fig.ap-money-flow::part(group) {
-  margin-inline: -0.2em;
-  letter-spacing: 0;
 }
 
 .ap-monthly-fig {

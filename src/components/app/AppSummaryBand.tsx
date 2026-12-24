@@ -57,7 +57,7 @@ export function AppSummaryBand({
               locales={locale}
               format={moneyFormat}
               animated={animated}
-              className="hx-fig hx-bill ap-monthly-fig ap-money-flow font-mono font-medium leading-none tracking-[-0.06em] whitespace-nowrap text-fg"
+              className="hx-fig hx-bill ap-monthly-fig ap-money-flow font-mono font-medium leading-none whitespace-nowrap text-fg"
             />
           </NumberFlowGroup>
           <p className="ap-monthly-sub">

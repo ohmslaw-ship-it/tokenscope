@@ -477,7 +477,7 @@ export function Editor({
                   locales="en-IN"
                   format={INR_FORMAT}
                   animated={animated}
-                  className="hx-fig hx-slab-fig font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-rep max-[900px]:text-[34px]"
+                  className="hx-fig hx-slab-fig font-mono text-[48px] font-medium leading-none text-rep max-[900px]:text-[34px]"
                 />
                 <div className="hx-slab-side text-right font-mono text-[14px] font-medium">
                   <div className="text-fg">{replyPct}% of the bill</div>
