@@ -85,10 +85,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-number-flow-react.hx-fig,
 number-flow-react.hx-bill,
 number-flow-react.hx-slab-fig,
-number-flow-react.ap-monthly-fig,
+number-flow-react.ap-monthly-fig {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: -0.025em;
+  --number-flow-mask-width: 0;
+  --number-flow-mask-height: 0;
+}
+
 number-flow-react.ap-money-flow,
 number-flow-react.rk-total,
 .hx-seg-label number-flow-react {
@@ -100,14 +109,6 @@ number-flow-react.rk-total,
   --number-flow-mask-height: 0;
 }
 
-number-flow-react.hx-fig::part(left),
-number-flow-react.hx-fig::part(right),
-number-flow-react.hx-fig::part(number),
-number-flow-react.hx-fig::part(digit),
-number-flow-react.hx-fig::part(symbol),
-number-flow-react.hx-fig::part(integer),
-number-flow-react.hx-fig::part(group),
-number-flow-react.hx-fig::part(currency),
 number-flow-react.hx-bill::part(left),
 number-flow-react.hx-bill::part(right),
 number-flow-react.hx-bill::part(number),
@@ -131,7 +132,12 @@ number-flow-react.ap-monthly-fig::part(digit),
 number-flow-react.ap-monthly-fig::part(symbol),
 number-flow-react.ap-monthly-fig::part(integer),
 number-flow-react.ap-monthly-fig::part(group),
-number-flow-react.ap-monthly-fig::part(currency),
+number-flow-react.ap-monthly-fig::part(currency) {
+  letter-spacing: inherit;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
 number-flow-react.ap-money-flow::part(left),
 number-flow-react.ap-money-flow::part(right),
 number-flow-react.ap-money-flow::part(number),
@@ -1186,6 +1192,9 @@ button.hx-fold:hover {
 
 .ap-monthly-fig {
   display: block;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.025em;
   font-size: clamp(44px, 11vw, 52px);
   line-height: 1;
 }
