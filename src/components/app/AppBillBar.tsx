@@ -60,30 +60,17 @@ export function AppBillBar({
 
   return (
     <NumberFlowGroup>
-      <div className={`hx-track ap-bill-track ${className}`.trim()}>
-        <div className="hx-track-fill">
-          {SEGMENT_KEYS.map((key) => (
-            <motion.div
-              key={key}
-              className="hx-seg"
-              style={{ background: SEGMENT_VARS[key] }}
-              initial={false}
-              animate={{ flexGrow: bill.parts[key].usd }}
-              transition={segTransition}
-            >
-              <span className="hx-seg-label">
-                <NumberFlow
-                  value={partValue(bill.parts[key].usd, currency)}
-                  locales={locale}
-                  format={moneyFormat}
-                  animated={animated}
-                  className="ap-legend-flow ap-money-flow"
-                  {...flowTiming}
-                />
-              </span>
-            </motion.div>
-          ))}
-        </div>
+      <div className={`ap-bill-strip ${className}`.trim()}>
+        {SEGMENT_KEYS.map((key) => (
+          <motion.div
+            key={key}
+            className="ap-bill-seg"
+            style={{ background: SEGMENT_VARS[key] }}
+            initial={false}
+            animate={{ flexGrow: bill.parts[key].usd }}
+            transition={segTransition}
+          />
+        ))}
       </div>
 
       <motion.div layout={false} className="ap-bill-legend">

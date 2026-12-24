@@ -634,8 +634,9 @@ button.hx-fold:hover {
   margin-right: -0.08em;
 }
 
-.rk-total::part(group) {
-  margin-inline: -0.17em;
+.rk-total::part(group),
+number-flow-react.rk-total::part(group) {
+  margin-inline: -0.2em;
   letter-spacing: 0;
 }
 
@@ -1097,25 +1098,34 @@ button.hx-fold:hover {
 .ap-money-flow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-kerning: none;
 }
 
-.ap-money-flow::part(group) {
-  margin-inline: -0.17em;
+number-flow-react.ap-money-flow::part(group) {
+  margin-inline: -0.22em;
   letter-spacing: 0;
 }
 
-.ap-money-flow::part(symbol) {
+number-flow-react.ap-money-flow::part(symbol) {
   margin-right: -0.08em;
+}
+
+number-flow-react.ap-money-flow::part(currency),
+number-flow-react.ap-money-flow::part(prefix),
+number-flow-react.ap-money-flow::part(suffix) {
+  letter-spacing: -0.06em;
+}
+
+.hx-fig number-flow-react.ap-money-flow::part(group),
+number-flow-react.hx-fig.ap-money-flow::part(group) {
+  margin-inline: -0.2em;
+  letter-spacing: 0;
 }
 
 .ap-monthly-fig {
   display: block;
   font-size: clamp(44px, 11vw, 52px);
-  font-weight: 500;
-  letter-spacing: -0.06em;
   line-height: 1;
-  white-space: nowrap;
-  color: var(--color-fg);
 }
 
 @media (min-width: 1100px) {
@@ -1131,13 +1141,19 @@ button.hx-fold:hover {
   color: var(--color-muted);
 }
 
-.ap-bill-track.hx-track {
-  margin-top: 0;
+.ap-bill-strip {
+  display: flex;
+  gap: 3px;
   width: 100%;
+  height: 68px;
   border-radius: 12px;
+  overflow: hidden;
 }
 
-.ap-bill-track .hx-seg {
+.ap-bill-seg {
+  flex-basis: 0;
+  min-width: 6px;
+  height: 100%;
   border-radius: 8px;
 }
 
@@ -1149,6 +1165,20 @@ button.hx-fold:hover {
   margin-top: 16px;
   font-size: 15px;
   line-height: 1.35;
+}
+
+@media (max-width: 699px) {
+  .ap-bill-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    row-gap: 12px;
+    align-items: baseline;
+  }
+
+  .ap-bill-legend-item {
+    white-space: normal;
+  }
 }
 
 .ap-bill-legend-item {
@@ -1244,6 +1274,40 @@ button.hx-fold:hover {
   transition: background-color 150ms ease-out;
 }
 
+@media (max-width: 699px) {
+  .ap-work-sidebar .ap-model-rows {
+    gap: 16px;
+  }
+
+  .ap-work-sidebar .ap-model-rows .rk-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 8px;
+    column-gap: 12px;
+    min-height: 0;
+    padding: 8px;
+    align-items: center;
+  }
+
+  .ap-work-sidebar .ap-rk-name {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .ap-work-sidebar .ap-rk-amount {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .ap-work-sidebar .ap-rk-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+}
+
 .ap-rk-name {
   font-size: 14px;
   font-weight: 500;
@@ -1267,10 +1331,7 @@ button.hx-fold:hover {
   font-size: 20px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.04em;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .ap-context-line {
@@ -2224,7 +2285,7 @@ button.hx-fold:hover {
 .ap-summary-inputs { grid-template-columns: 220px 220px; }
 .ap-field-label { font-size: 15px; }
 .ap-field-value, .ap-field-input { font-size: 20px; }
-.ap-bill-track.hx-track { height: 76px; }
+.ap-bill-strip { height: 76px; }
 .ap-work-sidebar .ap-model-rows .rk-row {
   column-gap: 18px;
   min-height: 48px;
