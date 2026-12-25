@@ -79,13 +79,13 @@ export function AppEditorCard({
 
   return (
     <article className="ap-editor-card">
-      <div className="hx-editor-bar ap-editor-bar">
+      <div className="ap-editor-bar">
         <div className="hx-editor-dots" aria-hidden>
           <span className="hx-editor-dot" />
           <span className="hx-editor-dot" />
           <span className="hx-editor-dot" />
         </div>
-        <span className="hx-editor-tab ap-editor-tab">your-prompt.txt</span>
+        <span className="ap-editor-tab">your-prompt.txt</span>
         <div ref={rootRef} className="ap-editor-controls">
           <button
             type="button"
