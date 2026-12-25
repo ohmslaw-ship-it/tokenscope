@@ -87,7 +87,9 @@ body {
 
 number-flow-react.hx-bill,
 number-flow-react.hx-slab-fig,
-number-flow-react.ap-monthly-fig {
+number-flow-react.ap-monthly-fig,
+number-flow-react.rk-total,
+number-flow-react.ap-rk-total {
   font-family: var(--font-sans);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -95,9 +97,7 @@ number-flow-react.ap-monthly-fig {
 }
 
 .ap-money-flow,
-number-flow-react.ap-money-flow,
-number-flow-react.rk-total,
-.hx-seg-label number-flow-react {
+number-flow-react.ap-money-flow {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -403,30 +403,12 @@ button.hx-fold:hover {
 }
 
 .hx-seg {
-  position: relative;
   display: flex;
   flex-basis: 0;
   min-width: 6px;
   height: 100%;
   border-radius: 8px;
-  overflow: visible;
-}
-
-.hx-seg-label {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--color-on-seg);
-  white-space: nowrap;
-  overflow: visible;
-  pointer-events: none;
+  overflow: hidden;
 }
 
 .hx-legend {
@@ -547,22 +529,23 @@ button.hx-fold:hover {
 }
 
 .rk-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 180px;
+  column-gap: 24px;
+  row-gap: 8px;
   margin-top: 48px;
   min-width: 0;
 }
 
 .rk-row {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 176px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  column-gap: 28px;
   width: 100%;
-  min-height: 72px;
+  min-height: 64px;
   margin: 0;
-  padding: 12px;
+  padding: 0 16px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -589,25 +572,28 @@ button.hx-fold:hover {
 }
 
 .rk-model-name {
-  display: block;
   min-width: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.2;
   color: var(--color-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rk-strip {
-  display: block;
+  display: flex;
   min-width: 0;
   width: 100%;
+  justify-content: flex-start;
 }
 
 .rk-fill {
   display: flex;
   gap: 0;
   height: 40px;
-  min-width: 6px;
+  min-width: 8px;
   overflow: hidden;
   transform-origin: left;
   border-radius: 8px;
@@ -650,9 +636,12 @@ button.hx-fold:hover {
 }
 
 .rk-total {
+  font-family: var(--font-sans);
   font-size: 26px;
   font-weight: 500;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
   color: var(--color-fg);
   white-space: nowrap;
 }
@@ -721,6 +710,36 @@ button.hx-fold:hover {
   }
 }
 
+@media (max-width: 767px) {
+  .rk-rows {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 12px;
+  }
+
+  .rk-row {
+    grid-template-rows: auto auto;
+    row-gap: 10px;
+    min-height: 0;
+    padding: 0 12px;
+  }
+
+  .rk-model-name {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .rk-strip {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .rk-amount {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
 @media (max-width: 900px) {
   .rk-section {
     padding-top: 64px;
@@ -737,47 +756,6 @@ button.hx-fold:hover {
 
   .rk-rows {
     margin-top: 32px;
-    gap: 4px;
-  }
-
-  .rk-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    row-gap: 10px;
-    min-height: 0;
-    padding: 12px;
-  }
-
-  .rk-model-name {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: center;
-    font-size: 16px;
-  }
-
-  .rk-amount {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .rk-total {
-    font-size: 20px;
-  }
-
-  .rk-strip {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .rk-fill {
-    height: 32px;
-    gap: 2px;
-    min-width: 6px;
-  }
-
-  .rk-seg {
-    min-width: 3px;
-    border-radius: 6px;
   }
 
   .rk-breakdown {
@@ -1260,75 +1238,6 @@ button.hx-fold:hover {
 
 .ap-model-rows {
   margin-top: 4px;
-  gap: 4px;
-}
-
-.ap-work-sidebar .ap-model-rows .rk-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(5.75rem, auto);
-  column-gap: 14px;
-  min-height: 44px;
-  padding: 5px 8px;
-  transition: background-color 150ms ease-out;
-}
-
-@media (max-width: 699px) {
-  .ap-work-sidebar .ap-model-rows {
-    gap: 16px;
-  }
-
-  .ap-work-sidebar .ap-model-rows .rk-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    row-gap: 8px;
-    column-gap: 12px;
-    min-height: 0;
-    padding: 8px;
-    align-items: center;
-  }
-
-  .ap-work-sidebar .ap-rk-name {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: end;
-  }
-
-  .ap-work-sidebar .ap-rk-amount {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: end;
-  }
-
-  .ap-work-sidebar .ap-rk-strip {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-  }
-}
-
-.ap-rk-name {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-.ap-rk-strip {
-  width: 100%;
-}
-
-.ap-rk-fill {
-  height: 32px;
-  min-width: 6px;
-}
-
-.ap-rk-amount {
-  flex: none;
-}
-
-.ap-rk-total {
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
 }
 
 .ap-context-line {
@@ -2278,15 +2187,6 @@ button.hx-fold:hover {
 .ap-field-label { font-size: 15px; }
 .ap-field-value, .ap-field-input { font-size: 20px; }
 .ap-bill-strip { height: 76px; }
-.ap-work-sidebar .ap-model-rows .rk-row {
-  column-gap: 18px;
-  min-height: 48px;
-  padding: 7px 10px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(7rem, auto);
-}
-.ap-rk-name { font-size: 16px; }
-.ap-rk-fill { height: 34px; }
-.ap-rk-total { font-size: 24px; }
 .ap-editor-body { padding: 24px 28px 32px; }
 .ap-legend-flow { font-size: 16px; }
 .ft-footer--app { padding-top: 88px; }
@@ -2315,16 +2215,12 @@ button.hx-fold:hover {
 .hx-slab-top, .hx-slab-side { font-size: 15px; }
 .hx-slab-fig { font-size: 56px; }
 .hx-track { height: 76px; }
-.hx-seg-label { font-size: 15px; line-height: 1; }
 .hx-legend { font-size: 16px; }
 .hx-price-note { font-size: 15px; }
 .rk-section { padding-top: 112px; padding-bottom: 136px; }
 .rk-h2, .cl-h2 { font-size: 48px; }
 .rk-lede, .cl-lede { font-size: 21px; }
-.rk-row { grid-template-columns: 230px minmax(0, 1fr) 208px; column-gap: 32px; min-height: 84px; }
-.rk-model-name { font-size: 19px; }
-.rk-fill { height: 44px; }
-.rk-total { font-size: 32px; }
+.rk-total { font-size: 30px; }
 .rk-breakdown { font-size: 16px; }
 .cl-band { padding: 128px 0 144px; }
 .cl-grid { grid-template-columns: minmax(0, 1fr) 420px; column-gap: 64px; }
@@ -2350,11 +2246,6 @@ button.hx-fold:hover {
 .ts-container { max-width: 1656px; }
 .ap-work-area { column-gap: 48px; }
 .ap-monthly-fig { font-size: 80px; }
-.ap-rk-total { font-size: 26px; }
-.ap-work-sidebar .ap-model-rows .rk-row {
-  column-gap: 22px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) minmax(7.5rem, auto);
-}
-.ap-rk-fill { height: 38px; }
+.rk-total { font-size: 36px; }
 .cl-grid { grid-template-columns: minmax(0, 1fr) 450px; column-gap: 72px; }
 }

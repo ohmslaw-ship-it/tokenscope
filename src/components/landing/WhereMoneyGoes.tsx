@@ -166,7 +166,7 @@ function Row({
           locales="en-IN"
           format={INR_FORMAT}
           animated={!reduced}
-          className="rk-total ap-money-flow"
+          className="rk-total"
           {...flowTimingDefault}
         />
       </span>

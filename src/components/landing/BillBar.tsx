@@ -67,18 +67,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
               initial={false}
               animate={{ flexGrow: bill.parts[key].usd }}
               transition={growTransition}
-            >
-              <span className="hx-seg-label">
-                <NumberFlow
-                  value={bill.parts[key].inr}
-                  locales="en-IN"
-                  format={INR_FORMAT}
-                  animated={animated}
-                  className="ap-money-flow"
-                  {...flowTiming}
-                />
-              </span>
-            </motion.div>
+            />
           ))}
         </div>
       </div>

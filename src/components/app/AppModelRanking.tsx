@@ -140,7 +140,7 @@ function ModelRow({
           locales={locale}
           format={moneyFormat}
           animated={animated}
-          className="rk-total ap-money-flow ap-rk-total"
+          className="rk-total ap-rk-total"
           {...flowTimingDefault}
         />
       </span>
