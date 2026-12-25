@@ -40,7 +40,6 @@ function snapshotTexts(source: Record<SectionId, string>) {
 
 export type WorkspaceRestore = {
   presetId: string;
-  modelId: string;
   currency: import("@/lib/cost").CostCurrency;
   requestsPerDay: number;
   replyTokens: number;
@@ -86,23 +85,29 @@ export function useTokens(options?: UseTokensOptions) {
   );
 
   const onRestoreRef = useRef(options?.onRestore);
-  onRestoreRef.current = options?.onRestore;
+
+  useEffect(() => {
+    onRestoreRef.current = options?.onRestore;
+  }, [options?.onRestore]);
 
   useEffect(() => {
     const saved = loadPersistedWorkspace();
-    if (saved) {
-      setPresetId(saved.presetId);
-      setTexts(saved.texts);
-      textsRef.current = saved.texts;
-      onRestoreRef.current?.({
-        presetId: saved.presetId,
-        modelId: saved.modelId,
-        currency: saved.currency,
-        requestsPerDay: saved.requestsPerDay,
-        replyTokens: saved.replyTokens,
-      });
-    }
-    setClientInitDone(true);
+    const applySaved = () => {
+      if (saved) {
+        setPresetId(saved.presetId);
+        setTexts(saved.texts);
+        textsRef.current = saved.texts;
+        onRestoreRef.current?.({
+          presetId: saved.presetId,
+          currency: saved.currency,
+          requestsPerDay: saved.requestsPerDay,
+          replyTokens: saved.replyTokens,
+        });
+      }
+      setClientInitDone(true);
+    };
+    const timer = window.setTimeout(applySaved, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const postTokenize = useCallback((sections: string[]) => {

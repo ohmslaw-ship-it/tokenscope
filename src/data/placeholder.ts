@@ -1,1 +1,0 @@
-export const encodingName = "o200k_base";

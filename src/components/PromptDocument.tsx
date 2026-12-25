@@ -14,7 +14,7 @@ import type { PromptToken } from "@/lib/tokens";
 import { mergeTextWithTokens } from "@/lib/tokens";
 
 type EditorTone = "prompt" | "user";
-type EditorMode = "fill" | "clip";
+type EditorMode = "fill" | "clip" | "natural";
 
 const TONE_CLASS: Record<EditorTone, string> = {
   prompt: "font-mono text-[13px] leading-[22px] text-prompt",
@@ -80,7 +80,7 @@ export function EditablePromptSection({
   mode = "fill",
   placeholder,
   ariaLabel,
-  fadeTo = "#0F1A33",
+  fadeTo = "#161922",
   bleed = false,
   onFocusChange,
 }: EditablePromptSectionProps) {
@@ -225,11 +225,14 @@ export function EditablePromptSection({
   };
 
   const clipped = mode === "clip" && !focused && naturalHeight > 110;
-  const showFade = mode === "fill" && !focused && overflowing;
+  const showFade =
+    mode !== "natural" && mode === "fill" && !focused && overflowing;
 
   const scrollerClass = [
     bleed ? "px-6" : "",
-    mode === "clip"
+    mode === "natural"
+      ? ""
+      : mode === "clip"
       ? clipped
         ? "max-h-[110px] overflow-hidden [mask-image:linear-gradient(#000_50%,transparent)] [-webkit-mask-image:linear-gradient(#000_50%,transparent)]"
         : focused
@@ -243,7 +246,13 @@ export function EditablePromptSection({
     .join(" ");
 
   return (
-    <div className={mode === "fill" ? "relative h-full min-h-[48px]" : "relative"}>
+    <div
+      className={
+        mode === "fill"
+          ? "relative h-full min-h-[48px]"
+          : "relative min-h-[48px]"
+      }
+    >
       <div ref={scrollerRef} className={`prompt-editor-shell ${scrollerClass}`}>
         <div className={`grid ${focused ? "pb-4" : ""}`}>
           <div
@@ -298,11 +307,11 @@ export function EditablePromptSection({
         ? createPortal(
             <div
               role="tooltip"
-              className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-full font-mono text-[11px] leading-none"
+              className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-full text-[13px] leading-none"
               style={{ left: tip.left, top: tip.top - 8 }}
             >
-              <div className="rounded-[7px] bg-[#1C2C4F] px-[9px] py-[6px] whitespace-nowrap text-text shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),0_8px_20px_rgba(0,0,0,0.4)]">
-                <span className="text-text-hi">&quot;{tip.text}&quot;</span>
+              <div className="ap-token-tip whitespace-nowrap">
+                <span className="text-fg">&quot;{tip.text}&quot;</span>
                 {"  "}
                 {tip.count} {tip.count === 1 ? "token" : "tokens"}
               </div>
