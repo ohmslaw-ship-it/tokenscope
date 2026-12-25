@@ -102,19 +102,6 @@ number-flow-react.rk-total,
   font-variant-numeric: tabular-nums;
 }
 
-number-flow-react.ap-money-flow::part(group),
-number-flow-react.rk-total::part(group),
-.hx-seg-label number-flow-react::part(group) {
-  letter-spacing: 0;
-  margin-inline: -0.15em;
-}
-
-number-flow-react.ap-money-flow::part(symbol),
-number-flow-react.rk-total::part(symbol),
-.hx-seg-label number-flow-react::part(symbol) {
-  margin-right: -0.06em;
-}
-
 .hx-editor {
   background: var(--color-card);
   border: 1px solid var(--color-hair);
@@ -1739,15 +1726,6 @@ button.hx-fold:hover {
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.cl-fig number-flow-react::part(group) {
-  margin-inline: -0.17em;
-  letter-spacing: 0;
-}
-
-.cl-fig number-flow-react::part(symbol) {
-  margin-right: -0.08em;
 }
 
 .cl-says {
