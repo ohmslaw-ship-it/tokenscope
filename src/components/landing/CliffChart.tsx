@@ -29,8 +29,8 @@ const LOG_Y_DENOM = Math.log10(Y_MAX) - LOG_Y_MIN;
 
 const WIDE_BREAK = 560;
 
-const MARGINS_WIDE = { left: 92, right: 88, top: 36, bottom: 34 };
-const MARGINS_COMPACT = { left: 72, right: 72, top: 32, bottom: 30 };
+const MARGINS_WIDE = { left: 92, right: 128, top: 36, bottom: 34 };
+const MARGINS_COMPACT = { left: 72, right: 104, top: 32, bottom: 30 };
 const H_WIDE = 400;
 const H_1600 = 480;
 const H_2200 = 520;
@@ -115,12 +115,6 @@ function yScale(cost: number, yTop: number, yBot: number): number {
   return yBot - t * (yBot - yTop);
 }
 
-/*
- * Sanity (wide margins): yTop=36, yBot=366
- * ₹3,000 → y=366; ₹10 crore → y=36
- * ₹1 lakh → y≈254.9; Sol 120K → y≈143.2; Sol 400K → y≈83.5
- */
-
 function pathFromSeries(
   series: SamplePoint[],
   x0: number,
@@ -141,6 +135,47 @@ function hasCliffLine(id: string): boolean {
   return Boolean(getModelById(id).longContext);
 }
 
+/** Same short INR style as the Y-axis lakh/crore labels. */
+function formatEndLabelInr(value: number): string {
+  if (value >= 10_000_000) {
+    const n = value / 10_000_000;
+    const text =
+      n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/u, "");
+    return `₹${text} crore`;
+  }
+  if (value >= 100_000) {
+    const n = value / 100_000;
+    const text =
+      n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/u, "");
+    return `₹${text} lakh`;
+  }
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function lineEndY(
+  id: string,
+  seriesById: Map<string, SamplePoint[]>,
+  yTop: number,
+  yBot: number,
+): number {
+  const series = seriesById.get(id)!;
+  const last = series[series.length - 1]!;
+  return yScale(last.cost, yTop, yBot);
+}
+
+function costAtTokenMax(id: string): number {
+  return monthlyCostInr(
+    getModelById(id),
+    TOKEN_MAX,
+    DEFAULT_REPLY_TOKENS,
+    DEFAULT_REQUESTS_PER_DAY,
+  );
+}
+
 export type CliffChartProps = {
   width: number;
   tokens: number;
@@ -156,67 +191,6 @@ const lineDrawTransition = {
   duration: 0.9,
   ease: MOTION_EASE,
 } as const;
-
-function computeLabelYs(
-  ids: string[],
-  seriesById: Map<string, SamplePoint[]>,
-  labelFontSize: number,
-  yTop: number,
-  yBot: number,
-): Map<string, { endY: number; labelY: number }> {
-  const gap = labelFontSize + 6;
-  const entries = ids.map((id) => {
-    const series = seriesById.get(id)!;
-    const last = series[series.length - 1]!;
-    const endY = yScale(last.cost, yTop, yBot);
-    return { id, endY, order: ids.indexOf(id) };
-  });
-
-  const sorted = [...entries].sort((a, b) => {
-    if (a.endY !== b.endY) return a.endY - b.endY;
-    return a.order - b.order;
-  });
-
-  const labelY = new Map<string, number>();
-  let prev = -Infinity;
-  for (const { id, endY } of sorted) {
-    let y = endY;
-    if (y < prev + gap) y = prev + gap;
-    labelY.set(id, y);
-    prev = y;
-  }
-
-  const lastEntry = sorted[sorted.length - 1]!;
-  const overflow = labelY.get(lastEntry.id)! - (yBot + 4);
-  if (overflow > 0) {
-    for (const id of ids) {
-      labelY.set(id, labelY.get(id)! - overflow);
-    }
-    for (let i = sorted.length - 1; i > 0; i -= 1) {
-      const belowId = sorted[i]!.id;
-      const aboveId = sorted[i - 1]!.id;
-      const belowY = labelY.get(belowId)!;
-      const aboveY = labelY.get(aboveId)!;
-      if (aboveY + gap > belowY) {
-        labelY.set(aboveId, belowY - gap);
-      }
-    }
-  }
-
-  const firstEntry = sorted[0]!;
-  const underTop = yTop - 8 - labelY.get(firstEntry.id)!;
-  if (underTop > 0) {
-    for (const id of ids) {
-      labelY.set(id, labelY.get(id)! + underTop);
-    }
-  }
-
-  const out = new Map<string, { endY: number; labelY: number }>();
-  for (const { id, endY } of entries) {
-    out.set(id, { endY, labelY: labelY.get(id)! });
-  }
-  return out;
-}
 
 export function CliffChart({
   width,
@@ -247,7 +221,6 @@ export function CliffChart({
   const yBot = H - m.bottom;
   const fontSize = width >= 1000 ? 15 : width >= 900 ? 14 : wide ? 13 : 12;
   const labelFontSize = fontSize;
-  const activeId = hoverId ?? selectedId;
 
   const selectedModel = getModelById(selectedId);
   const selectedCost = monthlyCostInr(
@@ -269,13 +242,29 @@ export function CliffChart({
     return paths;
   }, [seriesById, x0, x1, yTop, yBot]);
 
-  const labelsById = useMemo(
-    () =>
-      computeLabelYs(MODEL_IDS, seriesById, labelFontSize, yTop, yBot),
-    [seriesById, labelFontSize, yTop, yBot],
-  );
-
   const dimAll = hoverId !== null;
+
+  const selectedEndY = lineEndY(selectedId, seriesById, yTop, yBot);
+  const hoverEndY =
+    hoverId && hoverId !== selectedId
+      ? lineEndY(hoverId, seriesById, yTop, yBot)
+      : null;
+
+  const labelGap = labelFontSize + 4;
+  let hoverLabelY = hoverEndY;
+  if (
+    hoverId &&
+    hoverId !== selectedId &&
+    hoverEndY !== null &&
+    Math.abs(hoverEndY - selectedEndY) < labelGap
+  ) {
+    hoverLabelY =
+      hoverEndY >= selectedEndY
+        ? selectedEndY + labelGap
+        : selectedEndY - labelGap;
+  }
+
+  const labelX = x1 + 8;
 
   return (
     <svg
@@ -417,37 +406,42 @@ export function CliffChart({
       <circle cx={markerX} cy={selectedY} r={5} className="cl-dot" />
 
       <g aria-hidden>
-        {MODEL_IDS.map((id) => {
-          const { endY, labelY } = labelsById.get(id)!;
-          const moved = Math.abs(labelY - endY) > 2;
-          const labelX = moved ? x1 + 14 : x1 + 8;
-          return (
-            <g key={`label-${id}`}>
-              {moved ? (
-                <polyline
-                  points={`${x1 + 2},${endY} ${x1 + 7},${endY} ${x1 + 12},${labelY}`}
-                  className="cl-leader"
-                  data-dim={dimAll && id !== hoverId ? "" : undefined}
-                />
-              ) : null}
-              <text
-                x={labelX}
-                y={labelY}
-                className="cl-end-label"
-                fontSize={labelFontSize}
-                textAnchor="start"
-                dominantBaseline="middle"
-                data-active={id === activeId ? "" : undefined}
-                data-dim={dimAll && id !== hoverId ? "" : undefined}
-                onPointerEnter={() => onHover(id)}
-                onPointerLeave={() => onHover(null)}
-                onClick={() => onSelect(id)}
-              >
-                {MODEL_SHORT_LABEL[id]}
-              </text>
-            </g>
-          );
-        })}
+        <text
+          x={labelX}
+          y={selectedEndY}
+          className="cl-end-label"
+          fontSize={labelFontSize}
+          textAnchor="start"
+          dominantBaseline="middle"
+          data-active=""
+          onClick={() => onSelect(selectedId)}
+        >
+          <tspan>{MODEL_SHORT_LABEL[selectedId]}</tspan>
+          <tspan className="cl-end-label-cost">
+            {"  "}
+            {formatEndLabelInr(costAtTokenMax(selectedId))}
+          </tspan>
+        </text>
+
+        {hoverId && hoverId !== selectedId ? (
+          <text
+            x={labelX}
+            y={hoverLabelY ?? hoverEndY ?? selectedEndY}
+            className="cl-end-label cl-end-label--peek"
+            fontSize={labelFontSize}
+            textAnchor="start"
+            dominantBaseline="middle"
+            data-visible=""
+            data-active=""
+            onClick={() => onSelect(hoverId)}
+          >
+            <tspan>{MODEL_SHORT_LABEL[hoverId]}</tspan>
+            <tspan className="cl-end-label-cost">
+              {"  "}
+              {formatEndLabelInr(costAtTokenMax(hoverId))}
+            </tspan>
+          </text>
+        ) : null}
       </g>
     </svg>
   );

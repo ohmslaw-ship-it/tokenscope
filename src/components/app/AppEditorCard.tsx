@@ -1,12 +1,18 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
+
+import type { SectionId } from "@/data/sample";
+
 import { EditablePromptSection } from "@/components/PromptDocument";
 import {
   appStartPresets,
   BLANK_PRESET_ID,
-  presetTabFilename,
 } from "@/data/sample";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { TokenizedSection } from "@/hooks/useTokens";
+import { MOTION_EASE } from "@/lib/motionEase";
 import { charRangesToTokenIndices, type Suggestion } from "@/lib/trim";
 
 function formatCount(value: number): string {
@@ -30,6 +36,16 @@ function exampleTitle(
   return section.label;
 }
 
+function initialExampleOpen(presetId: string): Record<string, boolean> {
+  const open = presetId === BLANK_PRESET_ID;
+  return { example1: open, example2: open };
+}
+
+const collapseTransition = {
+  duration: 0.25,
+  ease: MOTION_EASE,
+} as const;
+
 type AppEditorCardProps = {
   sections: TokenizedSection[];
   presetId: string;
@@ -47,6 +63,22 @@ export function AppEditorCard({
   onResetSample,
   hoveredSuggestion,
 }: AppEditorCardProps) {
+  const reduced = usePrefersReducedMotion();
+  const [examplesOpen, setExamplesOpen] = useState(() =>
+    initialExampleOpen(presetId),
+  );
+
+  useEffect(() => {
+    setExamplesOpen(initialExampleOpen(presetId));
+  }, [presetId]);
+
+  useEffect(() => {
+    const sid = hoveredSuggestion?.sectionId;
+    if (sid === "example1" || sid === "example2") {
+      setExamplesOpen((prev) => ({ ...prev, [sid]: true }));
+    }
+  }, [hoveredSuggestion]);
+
   const byId = Object.fromEntries(
     sections.map((section) => [section.id, section]),
   );
@@ -61,125 +93,142 @@ export function AppEditorCard({
       ? charRangesToTokenIndices(section.tokens, hoveredSuggestion.ranges)
       : undefined;
 
-  const tabName =
-    presetTabFilename[presetId] ?? presetTabFilename[BLANK_PRESET_ID]!;
-  const showEditedSuffix =
-    presetEdited && presetId !== BLANK_PRESET_ID;
   const showReset =
     presetEdited && presetId !== BLANK_PRESET_ID && onResetSample;
 
+  const toggleExample = (id: SectionId) => {
+    setExamplesOpen((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const exampleRows = [
+    { section: example1, fallback: "Example 1" as const },
+    { section: example2, fallback: "Example 2" as const },
+  ] as const;
+
   return (
-    <div className="ap-editor-stack">
-      <div className="ap-start-row">
-        <div className="ap-start-lead">
-          <h2 className="ap-start-label">Start from</h2>
-          <div className="ap-start" role="group" aria-label="Start from">
-            {appStartPresets.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                className="ap-start-opt"
-                aria-pressed={presetId === opt.id}
-                onClick={() => onSelectPreset(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+    <article className="ap-editor-card">
+      <header className="ap-editor-head">
+        <div className="ap-start" role="group" aria-label="Start from">
+          {appStartPresets.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              className="ap-start-opt"
+              aria-pressed={presetId === opt.id}
+              onClick={() => onSelectPreset(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
         </div>
         {showReset ? (
           <button
             type="button"
-            className="ap-text-btn ap-start-reset"
+            className="ap-text-btn ap-editor-reset"
             onClick={onResetSample}
           >
             Reset to sample
           </button>
         ) : null}
-      </div>
-      <p className="ap-start-hint">
-        Every section below is editable. Paste your own prompt or tweak a sample.
-      </p>
+      </header>
 
-      <article className="ap-editor-card">
-        <div className="ap-editor-bar">
-          <div className="hx-editor-dots" aria-hidden>
-            <span className="hx-editor-dot" />
-            <span className="hx-editor-dot" />
-            <span className="hx-editor-dot" />
-          </div>
-          <span className="ap-editor-tab">
-            {tabName}
-            {showEditedSuffix ? (
-              <span className="ap-editor-tab-edited"> (edited)</span>
-            ) : null}
-          </span>
-        </div>
-
-        <div className="ap-editor-body">
-          <section className="ap-section">
-            <header className="ap-section-head">
-              <span className="ap-label ap-label--sys">System</span>
-              <span className="ap-meta">
-                {formatCount(system.tokens.length)} tokens
-              </span>
-            </header>
+      <div className="ap-editor-body">
+        <section className="ap-field-block ap-field-block--sys">
+          <header className="ap-field-head">
+            <span className="ap-label ap-label--sys">System</span>
+            <span className="ap-meta">
+              {formatCount(system.tokens.length)} tokens
+            </span>
+          </header>
+          <div className="ap-field-content">
             <EditablePromptSection
               text={system.text}
               tokens={system.tokens}
               onTextChange={system.setText}
               trimHighlightIndices={highlightsFor(system)}
               mode="natural"
-              editableChrome
               placeholder="Paste your system prompt…"
               ariaLabel={system.label}
             />
-          </section>
+          </div>
+        </section>
 
-          <section className="ap-section">
-            <header className="ap-section-head">
-              <span className="ap-label ap-label--ex">Examples</span>
-              <span className="ap-meta">
-                {formatCount(example1.tokens.length + example2.tokens.length)}{" "}
-                tokens
-              </span>
-            </header>
-            {(
-              [
-                [example1, "Example 1"],
-                [example2, "Example 2"],
-              ] as const
-            ).map(([section, fallback]) => (
-              <div key={section.id} className="ap-example-block">
-                <header className="ap-example-head">
-                  <span className="ap-example-title">
-                    {exampleTitle(presetId, section, fallback)}
-                  </span>
-                  <span className="ap-meta">
-                    {formatCount(section.tokens.length)} tokens
-                  </span>
-                </header>
-                <EditablePromptSection
-                  text={section.text}
-                  tokens={section.tokens}
-                  onTextChange={section.setText}
-                  trimHighlightIndices={highlightsFor(section)}
-                  mode="natural"
-                  editableChrome
-                  placeholder="Add an example conversation…"
-                  ariaLabel={fallback}
-                />
-              </div>
-            ))}
-          </section>
+        <section className="ap-field-block ap-field-block--ex">
+          <header className="ap-field-head">
+            <span className="ap-label ap-label--ex">Examples</span>
+            <span className="ap-meta">
+              {formatCount(example1.tokens.length + example2.tokens.length)}{" "}
+              tokens
+            </span>
+          </header>
+          <div className="ap-field-examples">
+            {exampleRows.map(({ section, fallback }) => {
+              const open = examplesOpen[section.id] ?? false;
+              return (
+                <div key={section.id} className="ap-example-fold">
+                  <button
+                    type="button"
+                    className="ap-example-toggle"
+                    aria-expanded={open}
+                    onClick={() => toggleExample(section.id)}
+                  >
+                    <span className="ap-example-toggle-title">
+                      {exampleTitle(presetId, section, fallback)}
+                    </span>
+                    <span className="ap-meta">
+                      {formatCount(section.tokens.length)} tokens
+                    </span>
+                    <span
+                      className={
+                        open
+                          ? "ap-field-chevron ap-field-chevron--open"
+                          : "ap-field-chevron"
+                      }
+                      aria-hidden
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {open ? (
+                      <motion.div
+                        key="body"
+                        className="ap-example-expand"
+                        initial={
+                          reduced ? false : { height: 0, opacity: 0 }
+                        }
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={reduced ? undefined : { height: 0, opacity: 0 }}
+                        transition={
+                          reduced ? { duration: 0 } : collapseTransition
+                        }
+                      >
+                        <div className="ap-field-content">
+                          <EditablePromptSection
+                            text={section.text}
+                            tokens={section.tokens}
+                            onTextChange={section.setText}
+                            trimHighlightIndices={highlightsFor(section)}
+                            mode="natural"
+                            placeholder="Add an example conversation…"
+                            ariaLabel={fallback}
+                          />
+                        </div>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-          <section className="ap-section">
-            <header className="ap-section-head">
-              <span className="ap-label ap-label--usr">User</span>
-              <span className="ap-meta">
-                {formatCount(user.tokens.length)} tokens
-              </span>
-            </header>
+        <section className="ap-field-block ap-field-block--usr">
+          <header className="ap-field-head">
+            <span className="ap-label ap-label--usr">User</span>
+            <span className="ap-meta">
+              {formatCount(user.tokens.length)} tokens
+            </span>
+          </header>
+          <div className="ap-field-content">
             <EditablePromptSection
               text={user.text}
               tokens={user.tokens}
@@ -187,13 +236,12 @@ export function AppEditorCard({
               trimHighlightIndices={highlightsFor(user)}
               mode="natural"
               tone="user"
-              editableChrome
               placeholder="Type a customer message…"
               ariaLabel={user.label}
             />
-          </section>
-        </div>
-      </article>
-    </div>
+          </div>
+        </section>
+      </div>
+    </article>
   );
 }
