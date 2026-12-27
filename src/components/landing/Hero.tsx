@@ -28,7 +28,7 @@ const INR_FORMAT = {
 };
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: { opacity: 0, y: 8 },
   show: { opacity: 1, y: 0 },
 };
 
@@ -58,7 +58,7 @@ export function Hero(props: HeroPreset) {
   const heroFlowTiming =
     barChangeKind === "model" ? flowTimingModel : flowTimingQuick;
 
-  const totalRevealed = useIntroReveal(500, !reduced);
+  const totalRevealed = useIntroReveal(300, !reduced);
 
   const setText = useCallback(
     (id: Parameters<typeof liveSetText>[0], text: string) => {

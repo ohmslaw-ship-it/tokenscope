@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import type { BillCounts } from "@/lib/heroBill";
 import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
 import {
@@ -50,6 +51,8 @@ const SEG_CLASS: Record<PartKey, string> = {
 
 const BAR_REVEAL_DURATION = 0.7;
 const BAR_REVEAL_STAGGER = 0.06;
+const ROW_FADE_DURATION = 0.4;
+const ROW_FADE_STAGGER = 0.05;
 
 type RowData = {
   id: string;
@@ -76,6 +79,8 @@ function ModelRow({
   rowIndex,
   barsRevealed,
   barsRevealedOnce,
+  introReveal,
+  reduced,
 }: {
   row: RowData;
   pressed: boolean;
@@ -85,6 +90,8 @@ function ModelRow({
   rowIndex: number;
   barsRevealed: boolean;
   barsRevealedOnce: MutableRefObject<boolean>;
+  introReveal: boolean;
+  reduced: boolean;
 }) {
   const fillRef = useRef<HTMLSpanElement>(null);
   const [tight, setTight] = useState(row.ofAstraPct < 5);
@@ -121,16 +128,28 @@ function ModelRow({
       ? row.bill.total
       : displayValueFromMonthlyUsd(billUsd(row.bill), currency);
 
-  const displayTotal = barsRevealed ? totalValue : 0;
+  const rowFadeTransition =
+    introReveal && !reduced
+      ? {
+          duration: ROW_FADE_DURATION,
+          ease: MOTION_EASE,
+          delay: rowIndex * ROW_FADE_STAGGER,
+        }
+      : { duration: 0 };
 
   return (
-    <button
+    <motion.button
       type="button"
       role="option"
       className="rk-row ap-model-row"
       data-pressed={pressed ? "" : undefined}
       aria-selected={pressed}
       onClick={onSelect}
+      initial={
+        introReveal && !reduced ? { opacity: 0, y: 6 } : false
+      }
+      animate={{ opacity: 1, y: 0 }}
+      transition={rowFadeTransition}
     >
       <span
         className={
@@ -167,7 +186,7 @@ function ModelRow({
         }
       >
         <NumberFlow
-          value={displayTotal}
+          value={totalValue}
           locales={locale}
           format={moneyFormat}
           animated={animated}
@@ -175,7 +194,7 @@ function ModelRow({
           {...flowTimingDefault}
         />
       </span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -198,6 +217,7 @@ export function AppModelRanking({
   introReveal = false,
 }: AppModelRankingProps) {
   const selectedId = useSelectedModelId();
+  const reduced = usePrefersReducedMotion();
   const barsRevealedOnce = useRef(!introReveal);
   const [barsRevealed, setBarsRevealed] = useState(!introReveal);
 
@@ -248,6 +268,8 @@ export function AppModelRanking({
               rowIndex={index}
               barsRevealed={barsRevealed}
               barsRevealedOnce={barsRevealedOnce}
+              introReveal={introReveal}
+              reduced={reduced}
             />
           ))}
         </div>

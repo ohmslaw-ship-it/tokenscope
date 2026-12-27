@@ -9,6 +9,7 @@ import {
 } from "@/components/app/AppCopyShareLink";
 import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
 import { AppEditorCard } from "@/components/app/AppEditorCard";
+import { AppLoadingSkeleton } from "@/components/app/AppLoadingSkeleton";
 import { AppSummaryBand } from "@/components/app/AppSummaryBand";
 import { AppWorkSidebar } from "@/components/app/AppWorkSidebar";
 import { Container } from "@/components/landing/Container";
@@ -224,9 +225,7 @@ export function PromptWorkspace() {
               exit={reduced ? undefined : { opacity: 0, y: -8 }}
               transition={CROSSFADE}
             >
-              <Container>
-                <p className="py-16 text-[15px] text-muted">Loading tokens…</p>
-              </Container>
+              <AppLoadingSkeleton />
             </motion.main>
           ) : (
             <motion.div
@@ -249,6 +248,7 @@ export function PromptWorkspace() {
                     bill={bill}
                     animated={animated}
                     introGrow={introMotion}
+                    emptyPrompt={inputTokens === 0}
                   />
 
                   <div className="ap-work-area">

@@ -28,6 +28,7 @@ type AppSummaryBandProps = {
   bill: BillResult;
   animated: boolean;
   introGrow?: boolean;
+  emptyPrompt?: boolean;
 };
 
 export function AppSummaryBand({
@@ -41,6 +42,7 @@ export function AppSummaryBand({
   bill,
   animated,
   introGrow = false,
+  emptyPrompt = false,
 }: AppSummaryBandProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -109,6 +111,11 @@ export function AppSummaryBand({
           grouped={false}
           introGrow={introGrow}
         />
+        {emptyPrompt ? (
+          <p className="ap-empty-prompt-note">
+            With no prompt, the bill is just the reply tokens.
+          </p>
+        ) : null}
       </div>
       </NumberFlowGroup>
     </section>

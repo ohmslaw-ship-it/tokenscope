@@ -41,8 +41,11 @@ const LOG_Y_DENOM = Math.log10(Y_MAX) - LOG_Y_MIN;
 
 const WIDE_BREAK = 560;
 
-const MARGINS_WIDE = { left: 92, right: 128, top: 36, bottom: 34 };
-const MARGINS_COMPACT = { left: 72, right: 104, top: 32, bottom: 30 };
+const MARGINS_WIDE = { left: 92, top: 36, bottom: 34 };
+const MARGINS_COMPACT = { left: 72, top: 32, bottom: 30 };
+
+const END_LABEL_LONG = "Opus 5.5  ₹2.2 crore";
+const END_LABEL_NAME_ONLY = "Opus 5.5";
 const H_WIDE = 400;
 const H_1600 = 480;
 const H_2200 = 520;
@@ -126,8 +129,23 @@ function sampleSeries(model: ModelDefinition): SamplePoint[] {
   }));
 }
 
+function labelFontSizeFor(width: number): number {
+  if (width >= 1000) return 15;
+  if (width >= 900) return 14;
+  if (width >= WIDE_BREAK) return 13;
+  return 12;
+}
+
+function endLabelRightMargin(width: number): number {
+  const fontSize = labelFontSizeFor(width);
+  const text =
+    width >= WIDE_BREAK ? END_LABEL_LONG : END_LABEL_NAME_ONLY;
+  return Math.ceil(text.length * fontSize * 0.6 + 16);
+}
+
 function marginsFor(width: number) {
-  return width >= WIDE_BREAK ? MARGINS_WIDE : MARGINS_COMPACT;
+  const base = width >= WIDE_BREAK ? MARGINS_WIDE : MARGINS_COMPACT;
+  return { ...base, right: endLabelRightMargin(width) };
 }
 
 function heightFor(width: number) {
@@ -253,8 +271,9 @@ export function CliffChart({
   const x1 = width - m.right;
   const yTop = m.top;
   const yBot = H - m.bottom;
-  const fontSize = width >= 1000 ? 15 : width >= 900 ? 14 : wide ? 13 : 12;
+  const fontSize = labelFontSizeFor(width);
   const labelFontSize = fontSize;
+  const showLabelCost = wide;
 
   const selectedModel = getModelById(selectedId);
   const markerTokens = Math.min(TOKEN_MAX, Math.max(TOKEN_MIN, tokens));
@@ -361,7 +380,7 @@ export function CliffChart({
       })}
 
       {[GROK_THRESHOLD, OPENAI_THRESHOLD].map((thr) => {
-        const x = xScale(thr, x0, x1);
+        const lineX = xScale(thr, x0, x1);
         const isGrok = thr === GROK_THRESHOLD;
         const label = wide
           ? isGrok
@@ -370,21 +389,23 @@ export function CliffChart({
           : isGrok
             ? "200K"
             : "272K";
+        const labelX = isGrok ? lineX - 6 : lineX + 6;
+        const textAnchor = isGrok ? "end" : "start";
         return (
           <g key={thr} aria-hidden>
             <line
-              x1={x}
-              x2={x}
+              x1={lineX}
+              x2={lineX}
               y1={yTop}
               y2={yBot}
               className="cl-threshold"
             />
             <text
-              x={x}
+              x={labelX}
               y={yTop - 12}
               className="cl-threshold-label"
               fontSize={fontSize}
-              textAnchor="middle"
+              textAnchor={textAnchor}
             >
               {label}
             </text>
@@ -460,10 +481,12 @@ export function CliffChart({
           onClick={() => onSelect(selectedId)}
         >
           <tspan>{MODEL_SHORT_LABEL[selectedId]}</tspan>
-          <tspan className="cl-end-label-cost">
-            {"  "}
-            {formatEndLabelInr(costAtTokenMax(selectedId))}
-          </tspan>
+          {showLabelCost ? (
+            <tspan className="cl-end-label-cost">
+              {"  "}
+              {formatEndLabelInr(costAtTokenMax(selectedId))}
+            </tspan>
+          ) : null}
         </text>
 
         {hoverId && hoverId !== selectedId ? (
@@ -479,10 +502,12 @@ export function CliffChart({
             onClick={() => onSelect(hoverId)}
           >
             <tspan>{MODEL_SHORT_LABEL[hoverId]}</tspan>
-            <tspan className="cl-end-label-cost">
-              {"  "}
-              {formatEndLabelInr(costAtTokenMax(hoverId))}
-            </tspan>
+            {showLabelCost ? (
+              <tspan className="cl-end-label-cost">
+                {"  "}
+                {formatEndLabelInr(costAtTokenMax(hoverId))}
+              </tspan>
+            ) : null}
           </text>
         ) : null}
       </g>
