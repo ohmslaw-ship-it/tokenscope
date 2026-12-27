@@ -1,10 +1,14 @@
 import { models } from "@/data/models";
 import {
+  isAppPresetId,
+  presetTextsMatch,
+  type SectionId,
+} from "@/data/sample";
+import {
   clampReplyTokens,
   clampRequestsPerDay,
   type CostCurrency,
 } from "@/lib/cost";
-import type { SectionId } from "@/data/sample";
 
 const SECTION_IDS: SectionId[] = ["system", "example1", "example2", "user"];
 const PROMPT_PARAM_MAX_LEN = 6000;
@@ -17,6 +21,7 @@ export type ParsedAppShare = {
   replyTokens?: number;
   currency?: CostCurrency;
   texts?: AppShareTexts;
+  presetId?: string;
 };
 
 export type BuildAppShareInput = {
@@ -25,6 +30,7 @@ export type BuildAppShareInput = {
   replyTokens: number;
   currency: CostCurrency;
   texts: AppShareTexts;
+  presetId: string;
   origin: string;
 };
 
@@ -93,7 +99,8 @@ export function parseAppShareParams(search: string): ParsedAppShare | null {
     !params.has("r") &&
     !params.has("t") &&
     !params.has("p") &&
-    !params.has("c")
+    !params.has("c") &&
+    !params.has("s")
   ) {
     return null;
   }
@@ -120,6 +127,11 @@ export function parseAppShareParams(search: string): ParsedAppShare | null {
   const currency = parseCurrency(params.get("c"));
   if (currency) out.currency = currency;
 
+  const presetId = params.get("s");
+  if (presetId && isAppPresetId(presetId)) {
+    out.presetId = presetId;
+  }
+
   const p = params.get("p");
   if (p) {
     const texts = parseTextsFromParam(p);
@@ -137,14 +149,18 @@ export function buildAppShareUrl(input: BuildAppShareInput): BuildAppShareResult
   if (input.currency !== "INR") {
     params.set("c", input.currency);
   }
+  params.set("s", input.presetId);
 
-  const json = JSON.stringify(input.texts);
-  const encoded = utf8ToBase64Url(json);
+  const matchesPreset = presetTextsMatch(input.presetId, input.texts);
   let promptIncluded = true;
-  if (encoded.length <= PROMPT_PARAM_MAX_LEN) {
-    params.set("p", encoded);
-  } else {
-    promptIncluded = false;
+  if (!matchesPreset) {
+    const json = JSON.stringify(input.texts);
+    const encoded = utf8ToBase64Url(json);
+    if (encoded.length <= PROMPT_PARAM_MAX_LEN) {
+      params.set("p", encoded);
+    } else {
+      promptIncluded = false;
+    }
   }
 
   const url = `${input.origin.replace(/\/$/u, "")}/app?${params.toString()}`;

@@ -69,6 +69,7 @@ interface EditablePromptSectionProps {
   fadeTo?: string;
   bleed?: boolean;
   onFocusChange?: (focused: boolean) => void;
+  editableChrome?: boolean;
 }
 
 export function EditablePromptSection({
@@ -83,6 +84,7 @@ export function EditablePromptSection({
   fadeTo = "#161922",
   bleed = false,
   onFocusChange,
+  editableChrome = false,
 }: EditablePromptSectionProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -245,14 +247,13 @@ export function EditablePromptSection({
     .filter(Boolean)
     .join(" ");
 
-  return (
-    <div
-      className={
-        mode === "fill"
-          ? "relative h-full min-h-[48px]"
-          : "relative min-h-[48px]"
-      }
-    >
+  const shellClass =
+    mode === "fill"
+      ? "relative h-full min-h-[48px]"
+      : "relative min-h-[48px]";
+
+  const field = (
+    <div className={shellClass}>
       <div ref={scrollerRef} className={`prompt-editor-shell ${scrollerClass}`}>
         <div className={`grid ${focused ? "pb-4" : ""}`}>
           <div
@@ -321,4 +322,9 @@ export function EditablePromptSection({
         : null}
     </div>
   );
+
+  if (editableChrome) {
+    return <div className="ap-editable">{field}</div>;
+  }
+  return field;
 }

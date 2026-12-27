@@ -1,6 +1,6 @@
 import {
   defaultPresetId,
-  getPresetById,
+  isAppPresetId,
   type SectionId,
 } from "@/data/sample";
 import {
@@ -46,7 +46,7 @@ export function loadPersistedWorkspace(): PersistedWorkspace | null {
     const requestsPerDay = parsed.requestsPerDay;
     const replyTokens = parsed.replyTokens;
 
-    if (typeof presetId !== "string" || !getPresetById(presetId)) return null;
+    if (typeof presetId !== "string" || !isAppPresetId(presetId)) return null;
     if (!isValidTexts(texts)) return null;
     if (currency !== "INR" && currency !== "USD") return null;
     if (typeof requestsPerDay !== "number" || !Number.isFinite(requestsPerDay))

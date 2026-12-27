@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
+  BLANK_PRESET_ID,
   defaultPresetId,
   getPresetById,
   labelsFromPreset,
@@ -101,13 +102,23 @@ export function useTokens(options?: UseTokensOptions) {
     const saved = loadPersistedWorkspace();
     const applySaved = () => {
       if (share) {
+        const sharePresetId =
+          share.presetId ?? saved?.presetId ?? defaultPresetId;
+        setPresetId(sharePresetId);
         if (share.texts) {
           setTexts(share.texts);
           textsRef.current = share.texts;
+        } else if (share.presetId) {
+          const fromPreset = textsFromPreset(share.presetId);
+          setTexts(fromPreset);
+          textsRef.current = fromPreset;
+        } else if (saved?.texts) {
+          setTexts(saved.texts);
+          textsRef.current = saved.texts;
         }
         if (share.modelId) setSelectedModelId(share.modelId);
         onRestoreRef.current?.({
-          presetId: saved?.presetId ?? defaultPresetId,
+          presetId: sharePresetId,
           currency: share.currency ?? saved?.currency ?? "INR",
           requestsPerDay:
             share.requestsPerDay ??
@@ -212,6 +223,7 @@ export function useTokens(options?: UseTokensOptions) {
       textsRef.current = nextTexts;
       lastSentSnapshotRef.current = snapshotTexts(nextTexts);
       postTokenize(SECTION_IDS.map((id) => nextTexts[id]));
+      if (nextPresetId === BLANK_PRESET_ID) return undefined;
       return preset.replyTokens;
     },
     [postTokenize],

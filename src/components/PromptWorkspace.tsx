@@ -67,7 +67,6 @@ export function PromptWorkspace() {
   const {
     sections,
     isReady: tokenReady,
-    activePreset,
     isEdited,
     loadPreset,
     resetToPreset,
@@ -204,6 +203,7 @@ export function PromptWorkspace() {
             replyTokens={replyTokens}
             currency={currency}
             texts={shareTexts}
+            presetId={presetId}
           />
           <AppCurrencySwitch currency={currency} onChange={setCurrency} />
         </>
@@ -256,10 +256,11 @@ export function PromptWorkspace() {
                       <AppEditorCard
                         sections={sections}
                         presetId={presetId}
-                        presetName={activePreset.name}
                         presetEdited={isEdited}
                         onSelectPreset={handleSelectPreset}
-                        onResetSample={isEdited ? handleResetSample : undefined}
+                        onResetSample={
+                          isEdited ? handleResetSample : undefined
+                        }
                         hoveredSuggestion={hoveredSuggestion}
                       />
                     </div>

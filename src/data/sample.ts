@@ -367,13 +367,50 @@ You may invoke tools as plain-text JSON blocks only when proceeding with an acti
   },
 ];
 
+export const BLANK_PRESET_ID = "blank";
 export const defaultPresetId = "support";
 
+export const appStartPresets: { id: string; label: string }[] = [
+  { id: "support", label: "Support bot" },
+  { id: "rag", label: "RAG, long context" },
+  { id: "agent", label: "Coding agent" },
+  { id: BLANK_PRESET_ID, label: "Blank" },
+];
+
+export const presetTabFilename: Record<string, string> = {
+  support: "support-bot.txt",
+  rag: "rag-long-context.txt",
+  agent: "coding-agent.txt",
+  [BLANK_PRESET_ID]: "your-prompt.txt",
+};
+
+const blankPreset: SamplePreset = {
+  id: BLANK_PRESET_ID,
+  name: "Blank",
+  replyTokens: 400,
+  sections: [
+    { id: "system", label: "System", text: "" },
+    { id: "example1", label: "Example 1", text: "", cuttable: true },
+    { id: "example2", label: "Example 2", text: "", cuttable: true },
+    { id: "user", label: "User", text: "" },
+  ],
+};
+
+export function isAppPresetId(id: string): boolean {
+  return id === BLANK_PRESET_ID || samplePresets.some((p) => p.id === id);
+}
+
+export function blankTexts(): Record<SectionId, string> {
+  return { system: "", example1: "", example2: "", user: "" };
+}
+
 export function getPresetById(id: string): SamplePreset | undefined {
+  if (id === BLANK_PRESET_ID) return blankPreset;
   return samplePresets.find((preset) => preset.id === id);
 }
 
 export function textsFromPreset(presetId: string): Record<SectionId, string> {
+  if (presetId === BLANK_PRESET_ID) return blankTexts();
   const preset = getPresetById(presetId) ?? getPresetById(defaultPresetId)!;
   return Object.fromEntries(
     preset.sections.map((section) => [section.id, section.text]),
@@ -391,6 +428,11 @@ export function presetTextsMatch(
   presetId: string,
   texts: Record<SectionId, string>,
 ): boolean {
+  if (presetId === BLANK_PRESET_ID) {
+    return (["system", "example1", "example2", "user"] as SectionId[]).every(
+      (id) => texts[id] === "",
+    );
+  }
   const expected = textsFromPreset(presetId);
   return (["system", "example1", "example2", "user"] as SectionId[]).every(
     (id) => texts[id] === expected[id],

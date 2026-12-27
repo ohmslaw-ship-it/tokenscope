@@ -18,6 +18,7 @@ type AppCopyShareLinkProps = {
   replyTokens: number;
   currency: CostCurrency;
   texts: AppShareTexts;
+  presetId: string;
 };
 
 const LABELS: Record<CopyState, string> = {
@@ -32,6 +33,7 @@ export function AppCopyShareLink({
   replyTokens,
   currency,
   texts,
+  presetId,
 }: AppCopyShareLinkProps) {
   const reduced = useReducedMotion();
   const [state, setState] = useState<CopyState>("idle");
@@ -49,6 +51,7 @@ export function AppCopyShareLink({
       replyTokens,
       currency,
       texts,
+      presetId,
       origin: window.location.origin,
     });
     try {
@@ -57,7 +60,7 @@ export function AppCopyShareLink({
     } catch {
       setState("idle");
     }
-  }, [currency, modelId, replyTokens, requestsPerDay, texts]);
+  }, [currency, modelId, presetId, replyTokens, requestsPerDay, texts]);
 
   const label = LABELS[state];
 
