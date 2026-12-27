@@ -2,7 +2,13 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
 import type { BillCounts } from "@/lib/heroBill";
@@ -12,6 +18,7 @@ import {
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
+import { MOTION_EASE } from "@/lib/motionEase";
 import {
   barRowTransition,
   barSegTransition,
@@ -41,6 +48,9 @@ const SEG_CLASS: Record<PartKey, string> = {
   reply: "rk-seg--rep",
 };
 
+const BAR_REVEAL_DURATION = 0.7;
+const BAR_REVEAL_STAGGER = 0.06;
+
 type RowData = {
   id: string;
   model: ModelDefinition;
@@ -63,12 +73,18 @@ function ModelRow({
   animated,
   currency,
   onSelect,
+  rowIndex,
+  barsRevealed,
+  barsRevealedOnce,
 }: {
   row: RowData;
   pressed: boolean;
   animated: boolean;
   currency: CostCurrency;
   onSelect: () => void;
+  rowIndex: number;
+  barsRevealed: boolean;
+  barsRevealedOnce: MutableRefObject<boolean>;
 }) {
   const fillRef = useRef<HTMLSpanElement>(null);
   const [tight, setTight] = useState(row.ofAstraPct < 5);
@@ -90,10 +106,22 @@ function ModelRow({
     return () => ro.disconnect();
   }, [widthPct]);
 
+  const widthTarget = barsRevealed ? `${widthPct}%` : "0%";
+  const widthTransition =
+    barsRevealedOnce.current
+      ? barRowTransition
+      : {
+          duration: BAR_REVEAL_DURATION,
+          ease: MOTION_EASE,
+          delay: rowIndex * BAR_REVEAL_STAGGER,
+        };
+
   const totalValue =
     currency === "INR"
       ? row.bill.total
       : displayValueFromMonthlyUsd(billUsd(row.bill), currency);
+
+  const displayTotal = barsRevealed ? totalValue : 0;
 
   return (
     <button
@@ -116,8 +144,11 @@ function ModelRow({
           ref={fillRef}
           className={tight ? "rk-fill rk-fill--tight ap-rk-fill" : "rk-fill ap-rk-fill"}
           initial={false}
-          animate={{ width: `${widthPct}%` }}
-          transition={barRowTransition}
+          animate={{ width: widthTarget }}
+          transition={widthTransition}
+          onAnimationComplete={() => {
+            if (barsRevealed) barsRevealedOnce.current = true;
+          }}
         >
           {PART_KEYS.map((part) => (
             <motion.span
@@ -136,7 +167,7 @@ function ModelRow({
         }
       >
         <NumberFlow
-          value={totalValue}
+          value={displayTotal}
           locales={locale}
           format={moneyFormat}
           animated={animated}
@@ -154,6 +185,8 @@ type AppModelRankingProps = {
   requestsPerDay: number;
   currency: CostCurrency;
   animated: boolean;
+  /** First results mount: grow bars from zero. */
+  introReveal?: boolean;
 };
 
 export function AppModelRanking({
@@ -162,8 +195,17 @@ export function AppModelRanking({
   requestsPerDay,
   currency,
   animated,
+  introReveal = false,
 }: AppModelRankingProps) {
   const selectedId = useSelectedModelId();
+  const barsRevealedOnce = useRef(!introReveal);
+  const [barsRevealed, setBarsRevealed] = useState(!introReveal);
+
+  useEffect(() => {
+    if (!introReveal) return;
+    const frame = requestAnimationFrame(() => setBarsRevealed(true));
+    return () => cancelAnimationFrame(frame);
+  }, [introReveal]);
 
   const rows = useMemo<RowData[]>(() => {
     const astraBill = billFor(
@@ -195,7 +237,7 @@ export function AppModelRanking({
           role="listbox"
           aria-label="Compare monthly cost by model"
         >
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <ModelRow
               key={row.id}
               row={row}
@@ -203,6 +245,9 @@ export function AppModelRanking({
               animated={animated}
               currency={currency}
               onSelect={() => setSelectedModelId(row.id)}
+              rowIndex={index}
+              barsRevealed={barsRevealed}
+              barsRevealedOnce={barsRevealedOnce}
             />
           ))}
         </div>

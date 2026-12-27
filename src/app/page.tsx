@@ -1,4 +1,5 @@
 import { Hero } from "@/components/landing/Hero";
+import { SectionReveal } from "@/components/landing/SectionReveal";
 import { SiteHeader } from "@/components/landing/SiteHeader";
 import { ContextCliff } from "@/components/landing/ContextCliff";
 import { SiteFooter } from "@/components/landing/SiteFooter";
@@ -16,7 +17,9 @@ export default function Home() {
         <WhereMoneyGoes {...heroPreset} />
         <ContextCliff />
       </main>
-      <SiteFooter />
+      <SectionReveal>
+        <SiteFooter />
+      </SectionReveal>
     </>
   );
 }

@@ -1,6 +1,9 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useMemo } from "react";
+
+import { MOTION_EASE } from "@/lib/motionEase";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
 import { MODEL_SHORT_LABEL } from "@/lib/selectedModelStore";
@@ -145,7 +148,14 @@ export type CliffChartProps = {
   hoverId: string | null;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
+  drawLines?: boolean;
+  reducedMotion?: boolean;
 };
+
+const lineDrawTransition = {
+  duration: 0.9,
+  ease: MOTION_EASE,
+} as const;
 
 function computeLabelYs(
   ids: string[],
@@ -215,7 +225,10 @@ export function CliffChart({
   hoverId,
   onHover,
   onSelect,
+  drawLines = true,
+  reducedMotion = false,
 }: CliffChartProps) {
+  const lineComplete = reducedMotion || drawLines;
 
   const seriesById = useMemo(() => {
     const map = new Map<string, SamplePoint[]>();
@@ -351,17 +364,20 @@ export function CliffChart({
         const d = linePaths.get(id)!;
         const cliff = hasCliffLine(id);
         return (
-          <path
+          <motion.path
             key={id}
             d={d}
             className={cliff ? "cl-line cl-line--cliff" : "cl-line cl-line--flat"}
             data-dim={dimAll && id !== hoverId ? "" : undefined}
             data-hover={hoverId === id ? "" : undefined}
+            initial={false}
+            animate={{ pathLength: lineComplete ? 1 : 0 }}
+            transition={lineDrawTransition}
           />
         );
       })}
 
-      <path
+      <motion.path
         d={linePaths.get(selectedId)!}
         className={
           hasCliffLine(selectedId)
@@ -371,6 +387,9 @@ export function CliffChart({
         data-selected=""
         data-dim={dimAll && selectedId !== hoverId ? "" : undefined}
         data-hover={hoverId === selectedId ? "" : undefined}
+        initial={false}
+        animate={{ pathLength: lineComplete ? 1 : 0 }}
+        transition={lineDrawTransition}
       />
 
       {MODEL_IDS.map((id) => {

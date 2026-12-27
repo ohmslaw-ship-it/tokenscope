@@ -25,7 +25,7 @@ export function SiteHeader({ variant = "landing", trailing }: SiteHeaderProps) {
           <div className="flex items-center gap-3.5 md:gap-8">
             <a
               href="#how"
-              className="ts-how hidden text-[15px] text-muted transition-colors hover:text-fg md:inline"
+              className="ts-how hidden text-[15px] text-muted hover:text-fg md:inline"
             >
               How it works
             </a>

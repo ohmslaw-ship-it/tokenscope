@@ -73,7 +73,7 @@ export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
             title={model.name}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
-            className={`hx-key flex h-10 shrink-0 cursor-pointer items-center rounded-[12px] border px-3 text-sm font-medium transition-[background-color,color,border-color] duration-150 ${
+            className={`hx-key flex h-10 shrink-0 cursor-pointer items-center rounded-[12px] border px-3 text-sm font-medium ${
               selected
                 ? "border-fg bg-fg text-bg"
                 : "border-hair bg-raised text-fg"

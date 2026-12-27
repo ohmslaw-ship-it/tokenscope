@@ -27,6 +27,7 @@ type AppSummaryBandProps = {
   onReplyTokensChange: (value: number) => void;
   bill: BillResult;
   animated: boolean;
+  introGrow?: boolean;
 };
 
 export function AppSummaryBand({
@@ -39,6 +40,7 @@ export function AppSummaryBand({
   onReplyTokensChange,
   bill,
   animated,
+  introGrow = false,
 }: AppSummaryBandProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -103,6 +105,7 @@ export function AppSummaryBand({
           currency={currency}
           animated={animated}
           grouped={false}
+          introGrow={introGrow}
         />
       </div>
       </NumberFlowGroup>

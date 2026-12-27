@@ -2,6 +2,7 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 
 import type { BillResult } from "@/lib/heroBill";
 import {
@@ -9,6 +10,7 @@ import {
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
+import { MOTION_EASE } from "@/lib/motionEase";
 import { barSegTransition, flowTimingDefault } from "@/lib/numberFlowTiming";
 
 const SEGMENT_KEYS = ["system", "examples", "user", "reply"] as const;
@@ -27,6 +29,10 @@ const LEGEND_LABELS: Record<(typeof SEGMENT_KEYS)[number], string> = {
   reply: "Reply",
 };
 
+const INTRO_START_DELAY = 0.45;
+const INTRO_STAGGER = 0.08;
+const INTRO_DURATION = 0.6;
+
 type AppBillBarProps = {
   bill: BillResult;
   currency: CostCurrency;
@@ -34,6 +40,7 @@ type AppBillBarProps = {
   className?: string;
   /** When false, parent owns NumberFlowGroup (summary band). */
   grouped?: boolean;
+  introGrow?: boolean;
 };
 
 function partValue(partUsd: number, currency: CostCurrency): number {
@@ -46,6 +53,7 @@ export function AppBillBar({
   animated,
   className = "",
   grouped = true,
+  introGrow = false,
 }: AppBillBarProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -54,24 +62,42 @@ export function AppBillBar({
     maximumFractionDigits: 0,
   };
 
-  const segTransition = barSegTransition;
-  const flowTiming = flowTimingDefault;
+  const [introActive, setIntroActive] = useState(introGrow);
 
+  useEffect(() => {
+    if (!introGrow) return;
+    const lastDelay = INTRO_START_DELAY + (SEGMENT_KEYS.length - 1) * INTRO_STAGGER;
+    const t = window.setTimeout(
+      () => setIntroActive(false),
+      (lastDelay + INTRO_DURATION) * 1000,
+    );
+    return () => window.clearTimeout(t);
+  }, [introGrow]);
+
+  const flowTiming = flowTimingDefault;
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
   const body = (
     <>
       <div className={`ap-bill-strip ${className}`.trim()}>
-        {SEGMENT_KEYS.map((key) => (
-          <motion.div
-            key={key}
-            className="ap-bill-seg"
-            style={{ background: SEGMENT_VARS[key] }}
-            initial={false}
-            animate={{ flexGrow: bill.parts[key].usd }}
-            transition={segTransition}
-          />
-        ))}
+        {SEGMENT_KEYS.map((key, index) => {
+          const useIntro = introActive && introGrow;
+          const introTransition = {
+            duration: INTRO_DURATION,
+            ease: MOTION_EASE,
+            delay: INTRO_START_DELAY + index * INTRO_STAGGER,
+          };
+          return (
+            <motion.div
+              key={key}
+              className="ap-bill-seg"
+              style={{ background: SEGMENT_VARS[key] }}
+              initial={useIntro ? { flexGrow: 0 } : false}
+              animate={{ flexGrow: bill.parts[key].usd }}
+              transition={useIntro ? introTransition : barSegTransition}
+            />
+          );
+        })}
       </div>
 
       <motion.div layout={false} className="ap-bill-legend">

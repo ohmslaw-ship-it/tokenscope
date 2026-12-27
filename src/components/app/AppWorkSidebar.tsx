@@ -49,6 +49,7 @@ type AppWorkSidebarProps = {
   onApply: (suggestion: Suggestion) => void;
   onUndo: () => void;
   animated: boolean;
+  introReveal?: boolean;
 };
 
 export function AppWorkSidebar({
@@ -65,6 +66,7 @@ export function AppWorkSidebar({
   onApply,
   onUndo,
   animated,
+  introReveal = false,
 }: AppWorkSidebarProps) {
   const contextPct = formatContextPercent(usedTokens, model.contextWindow);
   const visibleSuggestions = suggestions.slice(0, 6);
@@ -78,6 +80,7 @@ export function AppWorkSidebar({
         requestsPerDay={requestsPerDay}
         currency={currency}
         animated={animated}
+        introReveal={introReveal}
       />
 
       {showTrims ? (

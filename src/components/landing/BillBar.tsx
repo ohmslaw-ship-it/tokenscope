@@ -2,12 +2,14 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 
 import {
   FX_INR_PER_USD,
   PRICES_AS_OF,
   type BillResult,
 } from "@/lib/heroBill";
+import { MOTION_EASE } from "@/lib/motionEase";
 import {
   barSegTransition,
   flowTimingModel,
@@ -38,14 +40,37 @@ const INR_FORMAT = {
   maximumFractionDigits: 0,
 };
 
+const INTRO_START_DELAY = 0.45;
+const INTRO_STAGGER = 0.08;
+const INTRO_DURATION = 0.6;
+
 type BillBarProps = {
   bill: BillResult;
   animated: boolean;
   changeKind: "model" | "text";
+  /** First mount only: grow segments from 0 with stagger. */
+  introGrow?: boolean;
 };
 
-export function BillBar({ bill, animated, changeKind }: BillBarProps) {
-  const growTransition =
+export function BillBar({
+  bill,
+  animated,
+  changeKind,
+  introGrow = false,
+}: BillBarProps) {
+  const [introActive, setIntroActive] = useState(introGrow);
+
+  useEffect(() => {
+    if (!introGrow) return;
+    const lastDelay = INTRO_START_DELAY + (SEGMENT_KEYS.length - 1) * INTRO_STAGGER;
+    const t = window.setTimeout(
+      () => setIntroActive(false),
+      (lastDelay + INTRO_DURATION) * 1000,
+    );
+    return () => window.clearTimeout(t);
+  }, [introGrow]);
+
+  const morphTransition =
     changeKind === "model"
       ? { duration: 0.6, ease: MODEL_EASE }
       : barSegTransition;
@@ -59,16 +84,24 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
     <NumberFlowGroup>
       <div className="hx-track">
         <div className="hx-track-fill">
-          {SEGMENT_KEYS.map((key) => (
-            <motion.div
-              key={key}
-              className="hx-seg"
-              style={{ background: SEGMENT_VARS[key] }}
-              initial={false}
-              animate={{ flexGrow: bill.parts[key].usd }}
-              transition={growTransition}
-            />
-          ))}
+          {SEGMENT_KEYS.map((key, index) => {
+            const introTransition = {
+              duration: INTRO_DURATION,
+              ease: MOTION_EASE,
+              delay: INTRO_START_DELAY + index * INTRO_STAGGER,
+            };
+            const useIntro = introActive && introGrow;
+            return (
+              <motion.div
+                key={key}
+                className="hx-seg"
+                style={{ background: SEGMENT_VARS[key] }}
+                initial={useIntro ? { flexGrow: 0 } : false}
+                animate={{ flexGrow: bill.parts[key].usd }}
+                transition={useIntro ? introTransition : morphTransition}
+              />
+            );
+          })}
         </div>
       </div>
 

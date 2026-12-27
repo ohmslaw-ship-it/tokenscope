@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
 import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
 import { AppEditorCard } from "@/components/app/AppEditorCard";
@@ -22,10 +22,10 @@ import {
 import { savePersistedWorkspace, type PersistedWorkspace } from "@/lib/persist";
 import { useSelectedModelId } from "@/lib/selectedModelStore";
 import { useAppBill } from "@/lib/useAppBill";
-import { BAR_ROW_EASE } from "@/lib/numberFlowTiming";
+import { MOTION_EASE } from "@/lib/motionEase";
 import { analyze, applySuggestionToText, type Suggestion } from "@/lib/trim";
 
-const APP_INTRO_EASE = BAR_ROW_EASE;
+const CROSSFADE = { duration: 0.25, ease: MOTION_EASE } as const;
 
 const UNDO_MS = 6_000;
 const PERSIST_DEBOUNCE_MS = 400;
@@ -116,6 +116,7 @@ export function PromptWorkspace() {
   );
   const usedTokens = inputTokens + replyTokens;
   const animated = !reduced;
+  const introMotion = !reduced;
 
   const handleApply = useCallback(
     (suggestion: Suggestion) => {
@@ -183,94 +184,91 @@ export function PromptWorkspace() {
     tokenReady,
   ]);
 
-  if (!tokenReady) {
-    return (
-      <div className="min-h-screen bg-bg">
-        <SiteHeader
-          variant="app"
-          trailing={
-            <AppCurrencySwitch currency={currency} onChange={setCurrency} />
-          }
-        />
-        <Container>
-          <p className="py-16 text-[15px] text-muted">Loading tokens…</p>
-        </Container>
-      </div>
-    );
-  }
+  const header = (
+    <SiteHeader
+      variant="app"
+      trailing={
+        <AppCurrencySwitch currency={currency} onChange={setCurrency} />
+      }
+    />
+  );
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-bg">
-        <SiteHeader
-          variant="app"
-          trailing={
-            <AppCurrencySwitch currency={currency} onChange={setCurrency} />
-          }
-        />
-        <main>
-          <Container className="ap-page">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
+        {header}
+        <AnimatePresence mode="wait">
+          {!tokenReady ? (
+            <motion.main
+              key="app-empty"
+              initial={reduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: APP_INTRO_EASE }}
+              exit={reduced ? undefined : { opacity: 0, y: -8 }}
+              transition={CROSSFADE}
             >
-              <AppSummaryBand
-                model={model}
-                monthlyValue={monthlyValue}
-                currency={currency}
-                requestsPerDay={requestsPerDay}
-                onRequestsPerDayChange={setRequestsPerDay}
-                replyTokens={replyTokens}
-                onReplyTokensChange={setReplyTokens}
-                bill={bill}
-                animated={animated}
-              />
+              <Container>
+                <p className="py-16 text-[15px] text-muted">Loading tokens…</p>
+              </Container>
+            </motion.main>
+          ) : (
+            <motion.div
+              key="app-results"
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? undefined : { opacity: 0, y: -8 }}
+              transition={CROSSFADE}
+            >
+              <main>
+                <Container className="ap-page">
+                  <AppSummaryBand
+                    model={model}
+                    monthlyValue={monthlyValue}
+                    currency={currency}
+                    requestsPerDay={requestsPerDay}
+                    onRequestsPerDayChange={setRequestsPerDay}
+                    replyTokens={replyTokens}
+                    onReplyTokensChange={setReplyTokens}
+                    bill={bill}
+                    animated={animated}
+                    introGrow={introMotion}
+                  />
+
+                  <div className="ap-work-area">
+                    <div className="ap-work-editor">
+                      <AppEditorCard
+                        sections={sections}
+                        presetId={presetId}
+                        presetName={activePreset.name}
+                        presetEdited={isEdited}
+                        onSelectPreset={handleSelectPreset}
+                        onResetSample={isEdited ? handleResetSample : undefined}
+                        hoveredSuggestion={hoveredSuggestion}
+                      />
+                    </div>
+
+                    <AppWorkSidebar
+                      model={model}
+                      currency={currency}
+                      counts={counts}
+                      inputTokens={inputTokens}
+                      replyTokens={replyTokens}
+                      requestsPerDay={requestsPerDay}
+                      usedTokens={usedTokens}
+                      suggestions={suggestions}
+                      undoSectionId={undo?.sectionId ?? null}
+                      onHoverSuggestion={setHoveredSuggestionId}
+                      onApply={handleApply}
+                      onUndo={handleUndo}
+                      animated={animated}
+                      introReveal={introMotion}
+                    />
+                  </div>
+                </Container>
+              </main>
+              <SiteFooter variant="app" />
             </motion.div>
-
-            <div className="ap-work-area">
-              <motion.div
-                className="ap-work-editor"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: APP_INTRO_EASE, delay: 0.06 }}
-              >
-                <AppEditorCard
-                  sections={sections}
-                  presetId={presetId}
-                  presetName={activePreset.name}
-                  presetEdited={isEdited}
-                  onSelectPreset={handleSelectPreset}
-                  onResetSample={isEdited ? handleResetSample : undefined}
-                  hoveredSuggestion={hoveredSuggestion}
-                />
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, ease: APP_INTRO_EASE, delay: 0.12 }}
-              >
-              <AppWorkSidebar
-                model={model}
-                currency={currency}
-                counts={counts}
-                inputTokens={inputTokens}
-                replyTokens={replyTokens}
-                requestsPerDay={requestsPerDay}
-                usedTokens={usedTokens}
-                suggestions={suggestions}
-                undoSectionId={undo?.sectionId ?? null}
-                onHoverSuggestion={setHoveredSuggestionId}
-                onApply={handleApply}
-                onUndo={handleUndo}
-                animated={animated}
-              />
-              </motion.div>
-            </div>
-          </Container>
-        </main>
-        <SiteFooter variant="app" />
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );
