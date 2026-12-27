@@ -10,6 +10,8 @@ type InlineEditableNumberProps = {
   className?: string;
   inputClassName?: string;
   ariaLabel: string;
+  /** Fill the parent's width instead of sizing to the typed digits. */
+  fluid?: boolean;
 };
 
 const look =
@@ -23,6 +25,7 @@ export function InlineEditableNumber({
   className = "",
   inputClassName = "",
   ariaLabel,
+  fluid = false,
 }: InlineEditableNumberProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
@@ -66,7 +69,9 @@ export function InlineEditableNumber({
           }
         }}
         aria-label={ariaLabel}
-        style={{ width: `${Math.max(draft.length, 1) + 0.5}ch` }}
+        style={
+          fluid ? undefined : { width: `${Math.max(draft.length, 1) + 0.5}ch` }
+        }
         className={`${look} decoration-current/50 outline-none ${className} ${inputClassName}`}
       />
     );

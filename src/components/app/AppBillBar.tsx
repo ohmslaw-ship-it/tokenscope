@@ -1,8 +1,7 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 import type { BillResult } from "@/lib/heroBill";
 import {
@@ -29,9 +28,9 @@ const LEGEND_LABELS: Record<(typeof SEGMENT_KEYS)[number], string> = {
   reply: "Reply",
 };
 
-const INTRO_START_DELAY = 0.45;
-const INTRO_STAGGER = 0.08;
-const INTRO_DURATION = 0.6;
+/** Intro: the whole strip wipes in left to right, so segments appear in order. */
+const INTRO_DELAY = 0.2;
+const INTRO_DURATION = 0.9;
 
 type AppBillBarProps = {
   bill: BillResult;
@@ -62,43 +61,31 @@ export function AppBillBar({
     maximumFractionDigits: 0,
   };
 
-  const [introActive, setIntroActive] = useState(introGrow);
-
-  useEffect(() => {
-    if (!introGrow) return;
-    const lastDelay = INTRO_START_DELAY + (SEGMENT_KEYS.length - 1) * INTRO_STAGGER;
-    const t = window.setTimeout(
-      () => setIntroActive(false),
-      (lastDelay + INTRO_DURATION) * 1000,
-    );
-    return () => window.clearTimeout(t);
-  }, [introGrow]);
+  const reduced = useReducedMotion();
+  const wipe = introGrow && !reduced;
 
   const flowTiming = flowTimingDefault;
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
   const body = (
     <>
-      <div className={`ap-bill-strip ${className}`.trim()}>
-        {SEGMENT_KEYS.map((key, index) => {
-          const useIntro = introActive && introGrow;
-          const introTransition = {
-            duration: INTRO_DURATION,
-            ease: MOTION_EASE,
-            delay: INTRO_START_DELAY + index * INTRO_STAGGER,
-          };
-          return (
-            <motion.div
-              key={key}
-              className="ap-bill-seg"
-              style={{ background: SEGMENT_VARS[key] }}
-              initial={useIntro ? { flexGrow: 0 } : false}
-              animate={{ flexGrow: bill.parts[key].usd }}
-              transition={useIntro ? introTransition : barSegTransition}
-            />
-          );
-        })}
-      </div>
+      <motion.div
+        className={`ap-bill-strip ${className}`.trim()}
+        initial={wipe ? { clipPath: "inset(0 100% 0 0)" } : false}
+        animate={{ clipPath: "inset(0 0% 0 0)" }}
+        transition={{ duration: INTRO_DURATION, ease: MOTION_EASE, delay: INTRO_DELAY }}
+      >
+        {SEGMENT_KEYS.map((key) => (
+          <motion.div
+            key={key}
+            className="ap-bill-seg"
+            style={{ background: SEGMENT_VARS[key] }}
+            initial={false}
+            animate={{ flexGrow: bill.parts[key].usd }}
+            transition={barSegTransition}
+          />
+        ))}
+      </motion.div>
 
       <motion.div layout={false} className="ap-bill-legend">
         {SEGMENT_KEYS.map((key) => (

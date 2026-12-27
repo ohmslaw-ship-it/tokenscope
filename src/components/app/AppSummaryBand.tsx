@@ -82,6 +82,7 @@ export function AppSummaryBand({
               ariaLabel="requests per day"
               className="ap-field-value"
               inputClassName="ap-field-input"
+              fluid
             />
           </div>
           <div className="ap-field">
@@ -94,6 +95,7 @@ export function AppSummaryBand({
               ariaLabel="reply length in tokens"
               className="ap-field-value"
               inputClassName="ap-field-input"
+              fluid
             />
           </div>
         </div>
