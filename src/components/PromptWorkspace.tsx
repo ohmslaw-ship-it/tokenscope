@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
+import {
+  AppCopyShareLink,
+  textsRecordFromSections,
+} from "@/components/app/AppCopyShareLink";
 import { AppCurrencySwitch } from "@/components/app/AppCurrencySwitch";
 import { AppEditorCard } from "@/components/app/AppEditorCard";
 import { AppSummaryBand } from "@/components/app/AppSummaryBand";
@@ -184,11 +188,25 @@ export function PromptWorkspace() {
     tokenReady,
   ]);
 
+  const shareTexts = useMemo(
+    () => textsRecordFromSections(sections),
+    [sections],
+  );
+
   const header = (
     <SiteHeader
       variant="app"
       trailing={
-        <AppCurrencySwitch currency={currency} onChange={setCurrency} />
+        <>
+          <AppCopyShareLink
+            modelId={modelId}
+            requestsPerDay={requestsPerDay}
+            replyTokens={replyTokens}
+            currency={currency}
+            texts={shareTexts}
+          />
+          <AppCurrencySwitch currency={currency} onChange={setCurrency} />
+        </>
       }
     />
   );

@@ -11,7 +11,13 @@ import {
   type PromptSection,
   type SectionId,
 } from "@/data/sample";
+import { parseAppShareParams } from "@/lib/appShareUrl";
+import {
+  DEFAULT_REPLY_TOKENS,
+  DEFAULT_REQUESTS_PER_DAY,
+} from "@/lib/cost";
 import { loadPersistedWorkspace } from "@/lib/persist";
+import { setSelectedModelId } from "@/lib/selectedModelStore";
 import type { PromptToken } from "@/lib/tokens";
 import type {
   TokenizeWorkerRequest,
@@ -91,9 +97,28 @@ export function useTokens(options?: UseTokensOptions) {
   }, [options?.onRestore]);
 
   useEffect(() => {
+    const share = parseAppShareParams(window.location.search);
     const saved = loadPersistedWorkspace();
     const applySaved = () => {
-      if (saved) {
+      if (share) {
+        if (share.texts) {
+          setTexts(share.texts);
+          textsRef.current = share.texts;
+        }
+        if (share.modelId) setSelectedModelId(share.modelId);
+        onRestoreRef.current?.({
+          presetId: saved?.presetId ?? defaultPresetId,
+          currency: share.currency ?? saved?.currency ?? "INR",
+          requestsPerDay:
+            share.requestsPerDay ??
+            saved?.requestsPerDay ??
+            DEFAULT_REQUESTS_PER_DAY,
+          replyTokens:
+            share.replyTokens ??
+            saved?.replyTokens ??
+            DEFAULT_REPLY_TOKENS,
+        });
+      } else if (saved) {
         setPresetId(saved.presetId);
         setTexts(saved.texts);
         textsRef.current = saved.texts;

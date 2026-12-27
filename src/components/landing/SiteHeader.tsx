@@ -1,6 +1,9 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
 
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+
+import { LogoMark } from "@/components/LogoMark";
 import { Container } from "@/components/landing/Container";
 
 type SiteHeaderProps = {
@@ -9,24 +12,53 @@ type SiteHeaderProps = {
   trailing?: ReactNode;
 };
 
-export function SiteHeader({ variant = "landing", trailing }: SiteHeaderProps) {
+function useLandingHeaderScrolled(enabled: boolean): boolean {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) {
+      setScrolled(false);
+      return;
+    }
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [enabled]);
+
+  return scrolled;
+}
+
+function WordmarkLink() {
   return (
-    <header className="border-b border-hair">
-      <Container className="ts-header-inner flex h-16 items-center justify-between md:h-[76px]">
-        <Link
-          href="/"
-          className="ts-logo text-[20px] font-semibold tracking-[-0.03em] text-fg"
-        >
-          tokenscope
-        </Link>
+    <Link href="/" className="ts-logo-link">
+      <LogoMark className="ts-logo-mark" />
+      <span className="ts-logo">tokenscope</span>
+    </Link>
+  );
+}
+
+export function SiteHeader({ variant = "landing", trailing }: SiteHeaderProps) {
+  const landing = variant === "landing";
+  const scrolled = useLandingHeaderScrolled(landing);
+
+  const headerClass = [
+    "ts-header",
+    landing ? "ts-header--landing" : "",
+    landing && scrolled ? "ts-header--scrolled" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <header className={headerClass}>
+      <Container className="ts-header-inner">
+        <WordmarkLink />
         {variant === "app" ? (
-          <div className="flex items-center gap-4">{trailing}</div>
+          <div className="ts-header-trailing">{trailing}</div>
         ) : (
-          <div className="flex items-center gap-3.5 md:gap-8">
-            <a
-              href="#how"
-              className="ts-how hidden text-[15px] text-muted hover:text-fg md:inline"
-            >
+          <div className="ts-header-nav">
+            <a href="#how" className="ts-how">
               How it works
             </a>
             <Link href="/app" className="ts-btn ts-btn--light">

@@ -529,6 +529,16 @@ button.hx-fold,
   padding-bottom: 120px;
 }
 
+#how {
+  scroll-margin-top: 64px;
+}
+
+@media (min-width: 768px) {
+  #how {
+    scroll-margin-top: 76px;
+  }
+}
+
 .rk-h2 {
   margin: 0;
   font-size: 40px;
@@ -2033,12 +2043,111 @@ button.hx-fold,
   }
 }
 
+/* ts- : site header */
+.ts-header--landing {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--color-bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color 150ms ease-out;
+}
+
+.ts-header--landing.ts-header--scrolled {
+  border-bottom-color: var(--color-hair);
+}
+
+.ts-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+
+@media (min-width: 768px) {
+  .ts-header-inner {
+    height: 76px;
+  }
+}
+
+.ts-logo-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ts-logo-link:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.ts-logo-mark {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.ts-logo {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--color-fg);
+}
+
+.ts-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .ts-header-nav {
+    gap: 32px;
+  }
+}
+
+.ts-header-trailing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .ts-how {
+  display: none;
+  font-size: 15px;
+  color: var(--color-muted);
+  text-decoration: none;
   transition:
     background-color 150ms ease-out,
     color 150ms ease-out,
     border-color 150ms ease-out,
     opacity 150ms ease-out;
+}
+
+@media (min-width: 768px) {
+  .ts-how {
+    display: inline;
+  }
+}
+
+@media (hover: hover) {
+  .ts-how:hover {
+    color: var(--color-fg);
+  }
+}
+
+.ap-share-btn-inner {
+  display: inline-flex;
+  min-width: 0;
+  justify-content: center;
+}
+
+.ap-share-btn-label {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 /* ts-btn : shared button (header + footer) */
@@ -2080,7 +2189,18 @@ button.hx-fold,
   color: var(--color-bg);
 }
 
+.ts-btn--quiet {
+  background: transparent;
+  color: var(--color-muted);
+  border: 1px solid var(--color-hair);
+}
+
 @media (hover: hover) {
+  .ts-btn--quiet:hover {
+    color: var(--color-fg);
+    border-color: color-mix(in srgb, var(--color-fg) 30%, transparent);
+  }
+
   .ts-btn--light:hover {
     background: color-mix(in srgb, var(--color-fg) 88%, white);
   }
@@ -2150,11 +2270,18 @@ button.hx-fold,
 }
 
 .ft-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--color-fg);
   text-decoration: none;
+}
+
+.ft-logo-mark {
+  flex-shrink: 0;
 }
 
 .ft-wordmark:focus-visible {
@@ -2264,7 +2391,9 @@ button.hx-fold,
 .ft-footer--app { padding-top: 88px; }
 .ts-header-inner { height: 84px; }
 .ts-logo { font-size: 22px; }
+.ts-logo-mark { width: 24px; height: 24px; }
 .ts-how { font-size: 16px; }
+.ft-logo-mark { width: 22px; height: 22px; }
 .ts-btn { height: 48px; font-size: 16px; line-height: 24px; }
 .hx-hero { padding-top: 56px; gap: 64px; grid-template-columns: 11fr 13fr; }
 .hx-h1 { font-size: 72px; }
@@ -2322,6 +2451,7 @@ button.hx-fold,
   padding-top: 144px;
   padding-bottom: 64px;
 }
+.ts-logo-mark { width: 28px; height: 28px; }
 .ts-container { max-width: 1656px; }
 .ap-work-area { column-gap: 48px; }
 .ap-monthly-fig { font-size: 80px; }
