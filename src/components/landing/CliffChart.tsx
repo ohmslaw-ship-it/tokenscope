@@ -22,6 +22,18 @@ const TOKEN_MAX = 400_000;
 const GROK_THRESHOLD = 200_000;
 const OPENAI_THRESHOLD = 272_000;
 
+const LOG_X_MIN = Math.log10(TOKEN_MIN);
+const LOG_X_DENOM = Math.log10(TOKEN_MAX) - LOG_X_MIN;
+
+const LOG_SAMPLE_COUNT = 120;
+
+const X_TICKS = [
+  { tokens: 1_000, label: "1K" },
+  { tokens: 10_000, label: "10K" },
+  { tokens: 100_000, label: "100K" },
+  { tokens: TOKEN_MAX, label: "400K" },
+] as const;
+
 const Y_MIN = 3_000;
 const Y_MAX = 1e8;
 const LOG_Y_MIN = Math.log10(Y_MIN);
@@ -56,30 +68,50 @@ const Y_GRID_LABELS: Record<number, string> = {
 
 type SamplePoint = { tokens: number; cost: number };
 
-function tokenSamples(model: ModelDefinition): number[] {
-  const points: number[] = [TOKEN_MIN];
-  for (let t = 5_000; t < TOKEN_MAX; t += 4_000) {
-    points.push(t);
-  }
-  points.push(TOKEN_MAX);
-
-  const lc = model.longContext;
-  if (!lc) return points;
-
-  const threshold = lc.thresholdInput;
-  const filtered = points.filter(
-    (p) => p <= threshold - 4_000 || p >= threshold + 4_000,
-  );
-  const withCliff = [...filtered, threshold, threshold + 1].sort(
-    (a, b) => a - b,
-  );
+function dedupeSorted(points: number[]): number[] {
+  const sorted = [...points].sort((a, b) => a - b);
   const deduped: number[] = [];
-  for (const p of withCliff) {
+  for (const p of sorted) {
     if (deduped.length === 0 || deduped[deduped.length - 1] !== p) {
       deduped.push(p);
     }
   }
   return deduped;
+}
+
+function logSpacedTokenSamples(): number[] {
+  const points: number[] = [];
+  const last = LOG_SAMPLE_COUNT - 1;
+  for (let i = 0; i < LOG_SAMPLE_COUNT; i += 1) {
+    const t = i / last;
+    const logTok = LOG_X_MIN + t * LOG_X_DENOM;
+    const tok =
+      i === 0
+        ? TOKEN_MIN
+        : i === last
+          ? TOKEN_MAX
+          : Math.round(10 ** logTok);
+    points.push(tok);
+  }
+  return points;
+}
+
+function tokenSamples(model: ModelDefinition): number[] {
+  const points = logSpacedTokenSamples();
+
+  const lc = model.longContext;
+  if (!lc) return dedupeSorted(points);
+
+  const threshold = lc.thresholdInput;
+  const before = Math.max(TOKEN_MIN, threshold - 1);
+  const filtered = points.filter(
+    (p) =>
+      p <= before ||
+      p >= threshold + 1 ||
+      p === threshold ||
+      p === threshold + 1,
+  );
+  return dedupeSorted([...filtered, before, threshold, threshold + 1]);
 }
 
 function sampleSeries(model: ModelDefinition): SamplePoint[] {
@@ -105,7 +137,9 @@ function heightFor(width: number) {
 }
 
 function xScale(tokens: number, x0: number, x1: number): number {
-  return x0 + ((tokens - TOKEN_MIN) / (TOKEN_MAX - TOKEN_MIN)) * (x1 - x0);
+  const clamped = Math.min(TOKEN_MAX, Math.max(TOKEN_MIN, tokens));
+  const t = (Math.log10(clamped) - LOG_X_MIN) / LOG_X_DENOM;
+  return x0 + t * (x1 - x0);
 }
 
 /** Log cost → SVG y. t=0 (Y_MIN) → yBot; t=1 (Y_MAX) → yTop. */
@@ -223,13 +257,14 @@ export function CliffChart({
   const labelFontSize = fontSize;
 
   const selectedModel = getModelById(selectedId);
+  const markerTokens = Math.min(TOKEN_MAX, Math.max(TOKEN_MIN, tokens));
   const selectedCost = monthlyCostInr(
     selectedModel,
-    tokens,
+    markerTokens,
     DEFAULT_REPLY_TOKENS,
     DEFAULT_REQUESTS_PER_DAY,
   );
-  const markerX = xScale(tokens, x0, x1);
+  const markerX = xScale(markerTokens, x0, x1);
   const selectedY = yScale(selectedCost, yTop, yBot);
 
   const unselectedIds = MODEL_IDS.filter((id) => id !== selectedId);
@@ -300,20 +335,28 @@ export function CliffChart({
         );
       })}
 
-      {[1, 100, 200, 300, 400].map((k) => {
-        const tok = k * 1_000;
+      {X_TICKS.map(({ tokens: tok, label }) => {
+        const x = xScale(tok, x0, x1);
         return (
-          <text
-            key={k}
-            x={xScale(tok, x0, x1)}
-            y={yBot + 22}
-            className="cl-x-tick"
-            fontSize={fontSize}
-            textAnchor="middle"
-            aria-hidden
-          >
-            {k === 1 ? "1K" : `${k}K`}
-          </text>
+          <g key={label} aria-hidden>
+            <line
+              x1={x + 0.5}
+              x2={x + 0.5}
+              y1={yTop}
+              y2={yBot}
+              className="cl-grid-line"
+              shapeRendering="crispEdges"
+            />
+            <text
+              x={x}
+              y={yBot + 22}
+              className="cl-x-tick"
+              fontSize={fontSize}
+              textAnchor="middle"
+            >
+              {label}
+            </text>
+          </g>
         );
       })}
 
