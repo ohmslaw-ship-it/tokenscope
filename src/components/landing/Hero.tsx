@@ -59,6 +59,7 @@ export function Hero(props: HeroPreset) {
     barChangeKind === "model" ? flowTimingModel : flowTimingQuick;
 
   const totalRevealed = useIntroReveal(300, !reduced);
+  const replyHighlight = useIntroReveal(1200, !reduced);
 
   const setText = useCallback(
     (id: Parameters<typeof liveSetText>[0], text: string) => {
@@ -184,6 +185,7 @@ export function Hero(props: HeroPreset) {
                 replyTokens={props.replyTokens}
                 requestsPerDay={props.requestsPerDay}
                 animated={!reduced}
+                replyHighlight={replyHighlight}
               />
             </motion.div>
           </div>

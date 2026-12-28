@@ -1,7 +1,6 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { motion } from "motion/react";
 import {
   useCallback,
   useEffect,
@@ -10,7 +9,10 @@ import {
   useState,
   type ChangeEvent,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
+
+import { useIntroReveal } from "@/hooks/useIntroReveal";
 
 import { CliffChart } from "@/components/landing/CliffChart";
 import { Container } from "@/components/landing/Container";
@@ -28,7 +30,6 @@ import {
   DEFAULT_REQUESTS_PER_DAY,
   monthlyCostInr,
 } from "@/lib/cost";
-import { MOTION_EASE } from "@/lib/motionEase";
 import {
   setSelectedModelId,
   shortModelLabel,
@@ -150,19 +151,60 @@ export function ContextCliff() {
   );
 
   const [linesDrawn, setLinesDrawn] = useState(reduced);
+  const [chartInView, setChartInView] = useState(reduced);
+  const plotInViewRef = useRef<HTMLDivElement>(null);
+  const [sliderActive, setSliderActive] = useState(false);
+  const [readoutFlash, setReadoutFlash] = useState(false);
+  const prevTokensRef = useRef(tokens);
+
+  useEffect(() => {
+    const el = plotInViewRef.current;
+    if (!el || reduced) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setChartInView(true);
+          setLinesDrawn(true);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
+
+  const readoutLive = useIntroReveal(950, chartInView && linesDrawn && !reduced);
+  const markerVisible = useIntroReveal(900, chartInView && linesDrawn && !reduced);
+
+  useEffect(() => {
+    const lc = selectedModel.longContext;
+    const prev = prevTokensRef.current;
+    prevTokensRef.current = tokens;
+    if (!lc || reduced) return;
+    const threshold = lc.thresholdInput;
+    const crossed =
+      (prev < threshold && tokens >= threshold) ||
+      (prev > threshold && tokens <= threshold);
+    if (!crossed) return;
+    setReadoutFlash(true);
+    const t = window.setTimeout(() => setReadoutFlash(false), 400);
+    return () => window.clearTimeout(t);
+  }, [tokens, selectedModel, reduced]);
+
+  const onSliderPointerDown = useCallback((e: ReactPointerEvent) => {
+    setSliderActive(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }, []);
+
+  const onSliderPointerUp = useCallback((e: ReactPointerEvent) => {
+    setSliderActive(false);
+    e.currentTarget.releasePointerCapture(e.pointerId);
+  }, []);
+
+  const displayCost = readoutLive ? selectedCost : 0;
 
   return (
-    <motion.section
-      id="cliff"
-      className="cl-band"
-      initial={reduced ? false : { opacity: 0, y: 16 }}
-      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.5, ease: MOTION_EASE }}
-      onViewportEnter={() => {
-        if (!reduced) setLinesDrawn(true);
-      }}
-    >
+    <section id="cliff" className="cl-band">
       <Container>
         <h2 className="cl-h2">Long prompts hit a cliff</h2>
         <p className="cl-lede">
@@ -189,11 +231,12 @@ export function ContextCliff() {
                 Monthly bill on {selectedShort}
               </span>
               <NumberFlow
-                value={selectedCost}
+                value={displayCost}
                 locales="en-IN"
                 format={INR_FORMAT}
                 animated={!reduced}
                 className="cl-readout-fig"
+                data-flash={readoutFlash ? "" : undefined}
                 {...FLOW_TIMING}
               />
             </p>
@@ -208,7 +251,10 @@ export function ContextCliff() {
 
         <div
           className="cl-plot"
-          ref={plotRef}
+          ref={(node) => {
+            plotRef.current = node;
+            plotInViewRef.current = node;
+          }}
           style={
             {
               "--cl-l": `${margins.left}px`,
@@ -227,6 +273,8 @@ export function ContextCliff() {
             onSelect={setSelectedModelId}
             drawLines={linesDrawn}
             reducedMotion={reduced}
+            markerVisible={markerVisible}
+            markerActive={sliderActive}
           />
 
           <div className="cl-slider">
@@ -238,6 +286,9 @@ export function ContextCliff() {
               step={TOKEN_STEP}
               value={tokens}
               onChange={onSliderChange}
+              onPointerDown={onSliderPointerDown}
+              onPointerUp={onSliderPointerUp}
+              onPointerCancel={onSliderPointerUp}
               aria-label="Prompt length in tokens"
               aria-valuetext={ariaTokenText}
             />
@@ -257,6 +308,6 @@ export function ContextCliff() {
           </p>
         </div>
       </Container>
-    </motion.section>
+    </section>
   );
 }

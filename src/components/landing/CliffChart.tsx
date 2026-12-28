@@ -214,6 +214,8 @@ export type CliffChartProps = {
   onSelect: (id: string) => void;
   drawLines?: boolean;
   reducedMotion?: boolean;
+  markerVisible?: boolean;
+  markerActive?: boolean;
 };
 
 const lineDrawTransition = {
@@ -230,6 +232,8 @@ export function CliffChart({
   onSelect,
   drawLines = true,
   reducedMotion = false,
+  markerVisible = true,
+  markerActive = false,
 }: CliffChartProps) {
   const lineComplete = reducedMotion || drawLines;
 
@@ -436,15 +440,29 @@ export function CliffChart({
         );
       })}
 
-      <line
+      <motion.line
         x1={markerX}
         x2={markerX}
         y1={yTop}
         y2={yBot}
         className="cl-marker"
+        initial={false}
+        animate={{ opacity: reducedMotion || markerVisible ? 1 : 0 }}
+        transition={{ duration: 0.35, ease: MOTION_EASE }}
       />
 
-      <circle cx={markerX} cy={selectedY} r={5} className="cl-dot" />
+      <motion.circle
+        cx={markerX}
+        cy={selectedY}
+        r={5}
+        className="cl-dot"
+        initial={false}
+        animate={{
+          opacity: reducedMotion || markerVisible ? 1 : 0,
+          scale: markerActive ? 1.15 : 1,
+        }}
+        transition={{ duration: 0.15, ease: MOTION_EASE }}
+      />
 
       <g aria-hidden>
         <text

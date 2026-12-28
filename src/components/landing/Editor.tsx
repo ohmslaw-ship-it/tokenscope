@@ -1,7 +1,9 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+import { MOTION_EASE } from "@/lib/motionEase";
 import {
   useCallback,
   useEffect,
@@ -45,6 +47,7 @@ type EditorProps = {
   replyTokens: number;
   requestsPerDay: number;
   animated: boolean;
+  replyHighlight?: boolean;
 };
 
 type TipState =
@@ -116,8 +119,10 @@ export function Editor({
   replyTokens,
   requestsPerDay,
   animated,
+  replyHighlight = true,
 }: EditorProps) {
   const model = getModelById(modelId);
+  const reducedMotion = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tip, setTip] = useState<TipState>(null);
@@ -463,7 +468,18 @@ export function Editor({
       <div className="hx-row">
         <div className="hx-gutter">4</div>
         <div className="hx-row-body">
-          <div className="hx-reply-row" data-reply-row="">
+          <motion.div
+            className="hx-reply-row"
+            data-reply-row=""
+            initial={false}
+            animate={{
+              backgroundColor:
+                replyHighlight || reducedMotion
+                  ? "rgba(200, 245, 96, 0.06)"
+                  : "rgba(200, 245, 96, 0)",
+            }}
+            transition={{ duration: 0.5, ease: MOTION_EASE }}
+          >
             <span className="hx-fold-caret hx-fold-caret--open" aria-hidden>
               ▶
             </span>
@@ -485,7 +501,7 @@ export function Editor({
                 · {replyPct}% of the bill
               </span>
             </span>
-          </div>
+          </motion.div>
         </div>
       </div>
 
