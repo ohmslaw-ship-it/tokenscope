@@ -41,6 +41,7 @@ type EditorProps = {
   setEditing: (v: boolean) => void;
   bill: BillResult;
   modelId: string;
+  replyTokens: number;
   requestsPerDay: number;
   animated: boolean;
 };
@@ -110,6 +111,7 @@ export function Editor({
   setEditing,
   bill,
   modelId,
+  replyTokens,
   requestsPerDay,
   animated,
 }: EditorProps) {
@@ -185,6 +187,8 @@ export function Editor({
   const stopEditing = useCallback(() => {
     setEditing(false);
   }, [setEditing]);
+
+  const replyPct = (bill.replyShare * 100).toFixed(1);
 
   const exampleFields = [
     { id: "example1" as const, tiles: live.tiles.example1 },
@@ -424,6 +428,35 @@ export function Editor({
               <span className="hx-caret" aria-hidden />
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="hx-row hx-row--reply">
+        <div className="hx-gutter">4</div>
+        <div className="hx-row-body">
+          <div className="hx-fold">
+            <span className="hx-fold-caret hx-fold-caret--spacer" aria-hidden>
+              ▶
+            </span>
+            <span className="font-semibold text-rep">reply</span>
+            <span className="text-muted hx-meta-nowrap">
+              {" "}
+              · {replyTokens} tokens
+            </span>
+            <span className="hx-fold-cost hx-meta-nowrap">
+              <NumberFlow
+                value={bill.parts.reply.inr}
+                locales="en-IN"
+                format={INR_FORMAT}
+                animated={animated}
+                className="text-rep"
+              />
+              <span className="text-muted">
+                {" "}
+                · {replyPct}% of the bill
+              </span>
+            </span>
+          </div>
         </div>
       </div>
 

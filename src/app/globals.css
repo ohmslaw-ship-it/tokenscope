@@ -217,6 +217,11 @@ button.hx-fold:hover {
   transform: rotate(90deg);
 }
 
+.hx-fold-caret--spacer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .hx-fold-cost {
   flex: none;
   margin-left: auto;
@@ -239,8 +244,8 @@ button.hx-fold:hover {
   padding: var(--hx-row-gap) 18px 0 var(--hx-label-inset);
 }
 
-.hx-row:last-child .hx-tiles,
-.hx-row:last-child .hx-edit {
+.hx-row:not(.hx-row--reply):last-child .hx-tiles,
+.hx-row:not(.hx-row--reply):last-child .hx-edit {
   padding-bottom: 0;
   margin-bottom: 0;
 }
@@ -300,6 +305,10 @@ button.hx-fold:hover {
 
 .text-usr {
   color: var(--color-usr-label);
+}
+
+.text-rep {
+  color: var(--color-rep);
 }
 
 .hx-sys {

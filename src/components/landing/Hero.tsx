@@ -180,6 +180,7 @@ export function Hero(props: HeroPreset) {
                 setEditing={setEditing}
                 bill={bill}
                 modelId={modelId}
+                replyTokens={props.replyTokens}
                 requestsPerDay={props.requestsPerDay}
                 animated={!reduced}
               />
