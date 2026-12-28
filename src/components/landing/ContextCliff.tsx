@@ -7,9 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
+  type KeyboardEvent,
 } from "react";
 
 import { useIntroReveal } from "@/hooks/useIntroReveal";
@@ -21,9 +19,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   CLIFF_TOKEN_MAX,
   CLIFF_TOKEN_MIN,
-  cliffAccentColor,
-  cliffFillPercent,
-  cliffMarginsFor,
+  cliffStepTokens,
 } from "@/lib/cliffChartLayout";
 import {
   DEFAULT_REPLY_TOKENS,
@@ -47,7 +43,6 @@ const FLOW_TIMING = {
   spinTiming: { duration: 200, easing: "ease-out" as const },
 };
 
-const TOKEN_STEP = 1_000;
 const DEFAULT_TOKENS = 120_000;
 
 function thresholdLabelK(threshold: number): string {
@@ -135,14 +130,6 @@ export function ContextCliff() {
     [selectedModel, tokens, selectedShort],
   );
 
-  const margins = cliffMarginsFor(plotWidth);
-  const fillPct = cliffFillPercent(tokens);
-  const sliderAccent = cliffAccentColor(selectedId);
-
-  const onSliderChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setTokens(Number(e.target.value));
-  }, []);
-
   const tokenK = Math.round(tokens / 1_000);
   const ariaTokenText = `${tokenK}K tokens`;
 
@@ -153,7 +140,7 @@ export function ContextCliff() {
   const [linesDrawn, setLinesDrawn] = useState(reduced);
   const [chartInView, setChartInView] = useState(reduced);
   const plotInViewRef = useRef<HTMLDivElement>(null);
-  const [sliderActive, setSliderActive] = useState(false);
+  const [scrubActive, setScrubActive] = useState(false);
   const [readoutFlash, setReadoutFlash] = useState(false);
   const prevTokensRef = useRef(tokens);
 
@@ -191,17 +178,30 @@ export function ContextCliff() {
     return () => window.clearTimeout(t);
   }, [tokens, selectedModel, reduced]);
 
-  const onSliderPointerDown = useCallback((e: ReactPointerEvent) => {
-    setSliderActive(true);
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }, []);
-
-  const onSliderPointerUp = useCallback((e: ReactPointerEvent) => {
-    setSliderActive(false);
-    e.currentTarget.releasePointerCapture(e.pointerId);
-  }, []);
-
   const displayCost = readoutLive ? selectedCost : 0;
+  const chartHoverId = scrubActive ? null : hoverId;
+
+  const onPlotKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLDivElement>) => {
+      let next: number | null = null;
+      const mult = e.shiftKey ? 10 : 1;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        next = cliffStepTokens(tokens, -1, mult);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        next = cliffStepTokens(tokens, 1, mult);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        next = CLIFF_TOKEN_MIN;
+      } else if (e.key === "End") {
+        e.preventDefault();
+        next = CLIFF_TOKEN_MAX;
+      }
+      if (next !== null) setTokens(next);
+    },
+    [tokens],
+  );
 
   return (
     <section id="cliff" className="cl-band">
@@ -209,7 +209,7 @@ export function ContextCliff() {
         <h2 className="cl-h2">Long prompts hit a cliff</h2>
         <p className="cl-lede">
           Some models charge more per token once a prompt passes a set length.
-          Drag to see where the bill jumps.
+          Drag across the chart to see where the bill jumps.
         </p>
 
         <NumberFlowGroup>
@@ -250,49 +250,36 @@ export function ContextCliff() {
         </NumberFlowGroup>
 
         <div
-          className="cl-plot"
+          className={
+            scrubActive ? "cl-plot cl-plot--grabbing" : "cl-plot cl-plot--scrub"
+          }
           ref={(node) => {
             plotRef.current = node;
             plotInViewRef.current = node;
           }}
-          style={
-            {
-              "--cl-l": `${margins.left}px`,
-              "--cl-r": `${margins.right}px`,
-              "--cl-fill": `${fillPct}%`,
-              "--cl-accent": sliderAccent,
-            } as CSSProperties
-          }
+          role="slider"
+          tabIndex={0}
+          aria-label="Prompt length"
+          aria-valuemin={CLIFF_TOKEN_MIN}
+          aria-valuemax={CLIFF_TOKEN_MAX}
+          aria-valuenow={tokens}
+          aria-valuetext={ariaTokenText}
+          onKeyDown={onPlotKeyDown}
         >
           <CliffChart
             width={plotWidth}
             tokens={tokens}
             selectedId={selectedId}
-            hoverId={hoverId}
+            hoverId={chartHoverId}
             onHover={setHoverId}
             onSelect={setSelectedModelId}
             drawLines={linesDrawn}
             reducedMotion={reduced}
             markerVisible={markerVisible}
-            markerActive={sliderActive}
+            markerActive={scrubActive}
+            onTokensChange={setTokens}
+            onScrubActiveChange={setScrubActive}
           />
-
-          <div className="cl-slider">
-            <input
-              type="range"
-              className="cl-range"
-              min={CLIFF_TOKEN_MIN}
-              max={CLIFF_TOKEN_MAX}
-              step={TOKEN_STEP}
-              value={tokens}
-              onChange={onSliderChange}
-              onPointerDown={onSliderPointerDown}
-              onPointerUp={onSliderPointerUp}
-              onPointerCancel={onSliderPointerUp}
-              aria-label="Prompt length in tokens"
-              aria-valuetext={ariaTokenText}
-            />
-          </div>
         </div>
 
         <div className="cl-notes">

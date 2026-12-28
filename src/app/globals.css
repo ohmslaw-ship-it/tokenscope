@@ -102,6 +102,8 @@ number-flow-react.ap-money-flow {
 }
 
 .hx-editor {
+  container-type: inline-size;
+  container-name: hx-editor;
   background: var(--color-card);
   border: 1px solid var(--color-hair);
   border-radius: 20px;
@@ -365,25 +367,55 @@ button.hx-fold:hover {
   animation: hx-blink 1.05s steps(1) infinite;
 }
 
+.hx-row--reply .hx-row-body {
+  display: flex;
+  min-width: 0;
+}
+
 .hx-reply-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px 10px;
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   min-height: 40px;
-  margin: 0 16px 12px 22px;
-  padding: 10px 14px;
+  margin: 0;
+  padding: 8px 18px 8px 0;
   border-radius: 8px;
   background: rgba(200, 245, 96, 0);
   font-family: var(--font-mono);
   font-size: 13.5px;
+  line-height: 40px;
   text-align: left;
+}
+
+.hx-reply-left {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
 }
 
 .hx-reply-end {
   margin-left: auto;
+  min-width: 0;
+  flex-shrink: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hx-reply-pct-long {
+  display: inline;
+}
+
+@container hx-editor (max-width: 520px) {
+  .hx-reply-pct-long {
+    display: none;
+  }
 }
 
 .hx-tip {
@@ -497,8 +529,10 @@ button.hx-fold:hover {
   }
 
   .hx-reply-row {
-    margin-inline: 12px 12px;
+    padding-right: 12px;
     font-size: 13px;
+    line-height: 1.35;
+    min-height: 36px;
   }
 }
 
@@ -1817,6 +1851,33 @@ button.hx-fold,
 .cl-plot {
   margin-top: 28px;
   min-width: 0;
+  border-radius: 8px;
+  outline: none;
+}
+
+.cl-plot--scrub {
+  cursor: ew-resize;
+}
+
+.cl-plot--grabbing {
+  cursor: grabbing;
+}
+
+.cl-plot:focus-visible {
+  outline: 1px solid #8a91a1;
+  outline-offset: 2px;
+}
+
+.cl-scrub-surface {
+  fill: transparent;
+  cursor: inherit;
+}
+
+.cl-marker-handle {
+  fill: #e6e8ee;
+  stroke: #0e1016;
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 .cl-says[data-emphasis] {
@@ -1949,86 +2010,6 @@ number-flow-react.cl-readout-fig {
   fill: var(--color-rep);
   stroke: var(--color-band);
   stroke-width: 2;
-}
-
-.cl-slider {
-  padding-left: var(--cl-l);
-  padding-right: var(--cl-r);
-  margin-top: 8px;
-}
-
-.cl-range {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 28px;
-  margin: 0;
-  appearance: none;
-  background: transparent;
-  cursor: grab;
-}
-
-.cl-range:active {
-  cursor: grabbing;
-}
-
-.cl-range:focus {
-  outline: none;
-}
-
-.cl-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    var(--cl-accent) 0%,
-    var(--cl-accent) var(--cl-fill),
-    #262b38 var(--cl-fill),
-    #262b38 100%
-  );
-}
-
-.cl-range::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: #262b38;
-  border: none;
-}
-
-.cl-range::-moz-range-progress {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cl-accent);
-}
-
-.cl-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -7px;
-  border: 1px solid var(--color-hair);
-  border-radius: 6px;
-  background: #e6e8ee;
-  box-shadow: none;
-}
-
-.cl-range::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--color-hair);
-  border-radius: 6px;
-  background: #e6e8ee;
-  box-shadow: none;
-}
-
-.cl-range:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--color-fg);
-  outline-offset: 2px;
-}
-
-.cl-range:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--color-fg);
-  outline-offset: 2px;
 }
 
 .cl-rs {
@@ -2477,7 +2458,7 @@ number-flow-react.cl-readout-fig {
 .hx-tiles-lg .hx-tile { font-size: 17px; line-height: 26px; }
 .hx-edit { font-size: 17px; }
 .hx-edit-hint, .hx-done { font-size: 14px; }
-.hx-reply-row { font-size: 15px; padding: 12px 16px; }
+.hx-reply-row { font-size: 15px; padding: 8px 18px 8px 0; }
 .hx-track { height: 76px; }
 .hx-legend { font-size: 16px; }
 .hx-price-note { font-size: 15px; }

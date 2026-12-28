@@ -1,13 +1,19 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import {
   CLIFF_TOKEN_MAX,
   CLIFF_TOKEN_MIN,
   cliffHeightFor,
   cliffMarginsFor,
+  cliffTokensFromX,
   cliffXScale,
 } from "@/lib/cliffChartLayout";
 import { MOTION_EASE } from "@/lib/motionEase";
@@ -216,6 +222,8 @@ export type CliffChartProps = {
   reducedMotion?: boolean;
   markerVisible?: boolean;
   markerActive?: boolean;
+  onTokensChange?: (tokens: number) => void;
+  onScrubActiveChange?: (active: boolean) => void;
 };
 
 const lineDrawTransition = {
@@ -234,8 +242,13 @@ export function CliffChart({
   reducedMotion = false,
   markerVisible = true,
   markerActive = false,
+  onTokensChange,
+  onScrubActiveChange,
 }: CliffChartProps) {
   const lineComplete = reducedMotion || drawLines;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const scrubbingRef = useRef(false);
+  const scrubMovedRef = useRef(false);
 
   const seriesById = useMemo(() => {
     const map = new Map<string, SamplePoint[]>();
@@ -301,12 +314,107 @@ export function CliffChart({
 
   const labelX = x1 + 8;
 
+  const pickHoverId = useCallback(
+    (clientX: number, clientY: number) => {
+      const hit = document
+        .elementFromPoint(clientX, clientY)
+        ?.closest("[data-line-hit]");
+      if (!(hit instanceof SVGPathElement)) {
+        onHover(null);
+        return;
+      }
+      const id = hit.getAttribute("data-line-hit");
+      onHover(id);
+    },
+    [onHover],
+  );
+
+  const applyTokensFromClientX = useCallback(
+    (clientX: number) => {
+      if (!onTokensChange) return;
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const x = ((clientX - rect.left) / rect.width) * width;
+      onTokensChange(cliffTokensFromX(x, x0, x1));
+    },
+    [onTokensChange, width, x0, x1],
+  );
+
+  const endScrub = useCallback(
+    (pointerId: number, target: Element, clientX: number, clientY: number) => {
+      if (!scrubbingRef.current) return;
+      scrubbingRef.current = false;
+      onScrubActiveChange?.(false);
+      if (target.hasPointerCapture(pointerId)) {
+        target.releasePointerCapture(pointerId);
+      }
+      if (!scrubMovedRef.current) {
+        const hitEl = document
+          .elementFromPoint(clientX, clientY)
+          ?.closest("[data-line-hit]");
+        const id = hitEl?.getAttribute("data-line-hit");
+        if (id) onSelect(id);
+      }
+      scrubMovedRef.current = false;
+    },
+    [onScrubActiveChange, onSelect],
+  );
+
+  const onScrubPointerDown = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (!onTokensChange) return;
+      scrubbingRef.current = true;
+      scrubMovedRef.current = false;
+      onScrubActiveChange?.(true);
+      onHover(null);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      applyTokensFromClientX(e.clientX);
+    },
+    [applyTokensFromClientX, onHover, onScrubActiveChange, onTokensChange],
+  );
+
+  const onScrubPointerMove = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (scrubbingRef.current) {
+        scrubMovedRef.current = true;
+        applyTokensFromClientX(e.clientX);
+        return;
+      }
+      pickHoverId(e.clientX, e.clientY);
+    },
+    [applyTokensFromClientX, pickHoverId],
+  );
+
+  const onScrubPointerUp = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      endScrub(e.pointerId, e.currentTarget, e.clientX, e.clientY);
+    },
+    [endScrub],
+  );
+
+  const onScrubPointerCancel = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      endScrub(e.pointerId, e.currentTarget, e.clientX, e.clientY);
+    },
+    [endScrub],
+  );
+
+  const onScrubPointerLeave = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (scrubbingRef.current) return;
+      onHover(null);
+    },
+    [onHover],
+  );
+
   return (
     <svg
+      ref={svgRef}
       width={width}
       height={H}
-      role="img"
-      aria-label="Monthly cost against prompt length for six models, log scale"
+      aria-hidden
       className="cl-svg"
     >
       {Y_GRID_VALUES.map((value) => {
@@ -433,9 +541,7 @@ export function CliffChart({
             key={`hit-${id}`}
             d={d}
             className="cl-hit"
-            onPointerEnter={() => onHover(id)}
-            onPointerLeave={() => onHover(null)}
-            onClick={() => onSelect(id)}
+            data-line-hit={id}
           />
         );
       })}
@@ -463,6 +569,33 @@ export function CliffChart({
         }}
         transition={{ duration: 0.15, ease: MOTION_EASE }}
       />
+
+      {reducedMotion || markerVisible ? (
+        <rect
+          x={markerX - 5}
+          y={yBot - 16}
+          width={10}
+          height={16}
+          rx={4}
+          className="cl-marker-handle"
+          aria-hidden
+        />
+      ) : null}
+
+      {onTokensChange ? (
+        <rect
+          x={x0}
+          y={yTop}
+          width={x1 - x0}
+          height={yBot - yTop}
+          className="cl-scrub-surface"
+          onPointerDown={onScrubPointerDown}
+          onPointerMove={onScrubPointerMove}
+          onPointerUp={onScrubPointerUp}
+          onPointerCancel={onScrubPointerCancel}
+          onPointerLeave={onScrubPointerLeave}
+        />
+      ) : null}
 
       <g aria-hidden>
         <text

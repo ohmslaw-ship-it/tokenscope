@@ -465,7 +465,7 @@ export function Editor({
         </div>
       </div>
 
-      <div className="hx-row">
+      <div className="hx-row hx-row--reply">
         <div className="hx-gutter">4</div>
         <div className="hx-row-body">
           <motion.div
@@ -480,13 +480,12 @@ export function Editor({
             }}
             transition={{ duration: 0.5, ease: MOTION_EASE }}
           >
-            <span className="hx-fold-caret hx-fold-caret--open" aria-hidden>
-              ▶
-            </span>
-            <span className="font-semibold text-rep">reply</span>
-            <span className="text-muted hx-meta-nowrap">
-              {" "}
-              · {replyTokens} tokens
+            <span className="hx-reply-left">
+              <span className="font-semibold text-rep">reply</span>
+              <span className="text-muted hx-meta-nowrap">
+                {" "}
+                · {replyTokens} tokens
+              </span>
             </span>
             <span className="hx-reply-end hx-meta-nowrap">
               <NumberFlow
@@ -498,7 +497,8 @@ export function Editor({
               />
               <span className="text-muted">
                 {" "}
-                · {replyPct}% of the bill
+                · {replyPct}%
+                <span className="hx-reply-pct-long"> of the bill</span>
               </span>
             </span>
           </motion.div>

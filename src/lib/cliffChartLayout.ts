@@ -47,12 +47,45 @@ export function cliffXScale(tokens: number, x0: number, x1: number): number {
   return x0 + t * (x1 - x0);
 }
 
-export function cliffFillPercent(tokens: number): number {
-  const clamped = Math.min(CLIFF_TOKEN_MAX, Math.max(CLIFF_TOKEN_MIN, tokens));
-  return ((Math.log10(clamped) - LOG_X_MIN) / LOG_X_DENOM) * 100;
+/** Inverse of `cliffXScale` for a pixel x inside the plot band. */
+export function cliffTokensFromX(x: number, x0: number, x1: number): number {
+  const span = x1 - x0;
+  if (span <= 0) return CLIFF_TOKEN_MIN;
+  const t = (x - x0) / span;
+  const clampedT = Math.min(1, Math.max(0, t));
+  const raw = 10 ** (LOG_X_MIN + clampedT * LOG_X_DENOM);
+  return cliffRoundTokens(raw);
 }
 
-/** Selected line / slider fill colour (lime accent). */
-export function cliffAccentColor(_selectedId: string): string {
-  return "var(--color-rep)";
+export function cliffRoundTokens(tokens: number): number {
+  const clamped = Math.min(
+    CLIFF_TOKEN_MAX,
+    Math.max(CLIFF_TOKEN_MIN, tokens),
+  );
+  if (clamped < 100_000) {
+    return Math.round(clamped / 1_000) * 1_000;
+  }
+  return Math.round(clamped / 5_000) * 5_000;
+}
+
+export function cliffStepTokens(
+  current: number,
+  direction: -1 | 1,
+  multiplier = 1,
+): number {
+  const base = current < 100_000 ? 1_000 : 5_000;
+  const next = current + direction * base * multiplier;
+  return cliffRoundTokens(next);
+}
+
+export function cliffPlotBounds(width: number) {
+  const m = cliffMarginsFor(width);
+  const H = cliffHeightFor(width);
+  return {
+    height: H,
+    x0: m.left,
+    x1: width - m.right,
+    yTop: m.top,
+    yBot: H - m.bottom,
+  };
 }
