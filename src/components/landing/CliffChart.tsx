@@ -1,8 +1,21 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
+import {
+  CLIFF_TOKEN_MAX,
+  CLIFF_TOKEN_MIN,
+  cliffHeightFor,
+  cliffMarginsFor,
+  cliffTokensFromX,
+  cliffXScale,
+} from "@/lib/cliffChartLayout";
 import { MOTION_EASE } from "@/lib/motionEase";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
@@ -16,8 +29,8 @@ import { HERO_MODEL_IDS } from "@/lib/heroBill";
 
 const MODEL_IDS: string[] = [...HERO_MODEL_IDS];
 
-const TOKEN_MIN = 1_000;
-const TOKEN_MAX = 400_000;
+const TOKEN_MIN = CLIFF_TOKEN_MIN;
+const TOKEN_MAX = CLIFF_TOKEN_MAX;
 
 const GROK_THRESHOLD = 200_000;
 const OPENAI_THRESHOLD = 272_000;
@@ -41,15 +54,8 @@ const LOG_Y_DENOM = Math.log10(Y_MAX) - LOG_Y_MIN;
 
 const WIDE_BREAK = 560;
 
-const MARGINS_WIDE = { left: 92, top: 36, bottom: 34 };
-const MARGINS_COMPACT = { left: 72, top: 32, bottom: 30 };
-
 const END_LABEL_LONG = "Opus 5.5  ₹2.2 crore";
 const END_LABEL_NAME_ONLY = "Opus 5.5";
-const H_WIDE = 400;
-const H_1600 = 480;
-const H_2200 = 520;
-const H_COMPACT = 300;
 
 const Y_GRID_VALUES = [
   3_000,
@@ -136,29 +142,6 @@ function labelFontSizeFor(width: number): number {
   return 12;
 }
 
-function endLabelRightMargin(width: number): number {
-  const fontSize = labelFontSizeFor(width);
-  const text =
-    width >= WIDE_BREAK ? END_LABEL_LONG : END_LABEL_NAME_ONLY;
-  return Math.ceil(text.length * fontSize * 0.6 + 16);
-}
-
-function marginsFor(width: number) {
-  const base = width >= WIDE_BREAK ? MARGINS_WIDE : MARGINS_COMPACT;
-  return { ...base, right: endLabelRightMargin(width) };
-}
-
-function heightFor(width: number) {
-  if (width >= 1000) return H_2200;
-  if (width >= 900) return H_1600;
-  return width >= WIDE_BREAK ? H_WIDE : H_COMPACT;
-}
-
-function xScale(tokens: number, x0: number, x1: number): number {
-  const clamped = Math.min(TOKEN_MAX, Math.max(TOKEN_MIN, tokens));
-  const t = (Math.log10(clamped) - LOG_X_MIN) / LOG_X_DENOM;
-  return x0 + t * (x1 - x0);
-}
 
 /** Log cost → SVG y. t=0 (Y_MIN) → yBot; t=1 (Y_MAX) → yTop. */
 function yScale(cost: number, yTop: number, yBot: number): number {
@@ -176,7 +159,7 @@ function pathFromSeries(
 ): string {
   const parts: string[] = [];
   series.forEach((pt, idx) => {
-    const x = xScale(pt.tokens, x0, x1);
+    const x = cliffXScale(pt.tokens, x0, x1);
     const y = yScale(pt.cost, yTop, yBot);
     parts.push(`${idx === 0 ? "M" : "L"} ${x} ${y}`);
   });
@@ -237,6 +220,10 @@ export type CliffChartProps = {
   onSelect: (id: string) => void;
   drawLines?: boolean;
   reducedMotion?: boolean;
+  markerVisible?: boolean;
+  markerActive?: boolean;
+  onTokensChange?: (tokens: number) => void;
+  onScrubActiveChange?: (active: boolean) => void;
 };
 
 const lineDrawTransition = {
@@ -253,8 +240,15 @@ export function CliffChart({
   onSelect,
   drawLines = true,
   reducedMotion = false,
+  markerVisible = true,
+  markerActive = false,
+  onTokensChange,
+  onScrubActiveChange,
 }: CliffChartProps) {
   const lineComplete = reducedMotion || drawLines;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const scrubbingRef = useRef(false);
+  const scrubMovedRef = useRef(false);
 
   const seriesById = useMemo(() => {
     const map = new Map<string, SamplePoint[]>();
@@ -265,8 +259,8 @@ export function CliffChart({
   }, []);
 
   const wide = width >= WIDE_BREAK;
-  const H = heightFor(width);
-  const m = marginsFor(width);
+  const H = cliffHeightFor(width);
+  const m = cliffMarginsFor(width);
   const x0 = m.left;
   const x1 = width - m.right;
   const yTop = m.top;
@@ -283,7 +277,7 @@ export function CliffChart({
     DEFAULT_REPLY_TOKENS,
     DEFAULT_REQUESTS_PER_DAY,
   );
-  const markerX = xScale(markerTokens, x0, x1);
+  const markerX = cliffXScale(markerTokens, x0, x1);
   const selectedY = yScale(selectedCost, yTop, yBot);
 
   const unselectedIds = MODEL_IDS.filter((id) => id !== selectedId);
@@ -320,12 +314,107 @@ export function CliffChart({
 
   const labelX = x1 + 8;
 
+  const pickHoverId = useCallback(
+    (clientX: number, clientY: number) => {
+      const hit = document
+        .elementFromPoint(clientX, clientY)
+        ?.closest("[data-line-hit]");
+      if (!(hit instanceof SVGPathElement)) {
+        onHover(null);
+        return;
+      }
+      const id = hit.getAttribute("data-line-hit");
+      onHover(id);
+    },
+    [onHover],
+  );
+
+  const applyTokensFromClientX = useCallback(
+    (clientX: number) => {
+      if (!onTokensChange) return;
+      const svg = svgRef.current;
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const x = ((clientX - rect.left) / rect.width) * width;
+      onTokensChange(cliffTokensFromX(x, x0, x1));
+    },
+    [onTokensChange, width, x0, x1],
+  );
+
+  const endScrub = useCallback(
+    (pointerId: number, target: Element, clientX: number, clientY: number) => {
+      if (!scrubbingRef.current) return;
+      scrubbingRef.current = false;
+      onScrubActiveChange?.(false);
+      if (target.hasPointerCapture(pointerId)) {
+        target.releasePointerCapture(pointerId);
+      }
+      if (!scrubMovedRef.current) {
+        const hitEl = document
+          .elementFromPoint(clientX, clientY)
+          ?.closest("[data-line-hit]");
+        const id = hitEl?.getAttribute("data-line-hit");
+        if (id) onSelect(id);
+      }
+      scrubMovedRef.current = false;
+    },
+    [onScrubActiveChange, onSelect],
+  );
+
+  const onScrubPointerDown = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (!onTokensChange) return;
+      scrubbingRef.current = true;
+      scrubMovedRef.current = false;
+      onScrubActiveChange?.(true);
+      onHover(null);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      applyTokensFromClientX(e.clientX);
+    },
+    [applyTokensFromClientX, onHover, onScrubActiveChange, onTokensChange],
+  );
+
+  const onScrubPointerMove = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (scrubbingRef.current) {
+        scrubMovedRef.current = true;
+        applyTokensFromClientX(e.clientX);
+        return;
+      }
+      pickHoverId(e.clientX, e.clientY);
+    },
+    [applyTokensFromClientX, pickHoverId],
+  );
+
+  const onScrubPointerUp = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      endScrub(e.pointerId, e.currentTarget, e.clientX, e.clientY);
+    },
+    [endScrub],
+  );
+
+  const onScrubPointerCancel = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      endScrub(e.pointerId, e.currentTarget, e.clientX, e.clientY);
+    },
+    [endScrub],
+  );
+
+  const onScrubPointerLeave = useCallback(
+    (e: ReactPointerEvent<SVGRectElement>) => {
+      if (scrubbingRef.current) return;
+      onHover(null);
+    },
+    [onHover],
+  );
+
   return (
     <svg
+      ref={svgRef}
       width={width}
       height={H}
-      role="img"
-      aria-label="Monthly cost against prompt length for six models, log scale"
+      aria-hidden
       className="cl-svg"
     >
       {Y_GRID_VALUES.map((value) => {
@@ -355,7 +444,7 @@ export function CliffChart({
       })}
 
       {X_TICKS.map(({ tokens: tok, label }) => {
-        const x = xScale(tok, x0, x1);
+        const x = cliffXScale(tok, x0, x1);
         return (
           <g key={label} aria-hidden>
             <line
@@ -380,7 +469,7 @@ export function CliffChart({
       })}
 
       {[GROK_THRESHOLD, OPENAI_THRESHOLD].map((thr) => {
-        const lineX = xScale(thr, x0, x1);
+        const lineX = cliffXScale(thr, x0, x1);
         const isGrok = thr === GROK_THRESHOLD;
         const label = wide
           ? isGrok
@@ -452,22 +541,61 @@ export function CliffChart({
             key={`hit-${id}`}
             d={d}
             className="cl-hit"
-            onPointerEnter={() => onHover(id)}
-            onPointerLeave={() => onHover(null)}
-            onClick={() => onSelect(id)}
+            data-line-hit={id}
           />
         );
       })}
 
-      <line
+      <motion.line
         x1={markerX}
         x2={markerX}
         y1={yTop}
         y2={yBot}
         className="cl-marker"
+        initial={false}
+        animate={{ opacity: reducedMotion || markerVisible ? 1 : 0 }}
+        transition={{ duration: 0.35, ease: MOTION_EASE }}
       />
 
-      <circle cx={markerX} cy={selectedY} r={5} className="cl-dot" />
+      <motion.circle
+        cx={markerX}
+        cy={selectedY}
+        r={5}
+        className="cl-dot"
+        initial={false}
+        animate={{
+          opacity: reducedMotion || markerVisible ? 1 : 0,
+          scale: markerActive ? 1.15 : 1,
+        }}
+        transition={{ duration: 0.15, ease: MOTION_EASE }}
+      />
+
+      {reducedMotion || markerVisible ? (
+        <rect
+          x={markerX - 5}
+          y={yBot - 16}
+          width={10}
+          height={16}
+          rx={4}
+          className="cl-marker-handle"
+          aria-hidden
+        />
+      ) : null}
+
+      {onTokensChange ? (
+        <rect
+          x={x0}
+          y={yTop}
+          width={x1 - x0}
+          height={yBot - yTop}
+          className="cl-scrub-surface"
+          onPointerDown={onScrubPointerDown}
+          onPointerMove={onScrubPointerMove}
+          onPointerUp={onScrubPointerUp}
+          onPointerCancel={onScrubPointerCancel}
+          onPointerLeave={onScrubPointerLeave}
+        />
+      ) : null}
 
       <g aria-hidden>
         <text

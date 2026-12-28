@@ -1,8 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useCallback, useRef } from "react";
 
 import { getModelById } from "@/data/models";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { MOTION_EASE } from "@/lib/motionEase";
 
 const SHORT_LABELS: Record<string, string> = {
   "gpt-6.3-astra": "Astra",
@@ -21,6 +24,7 @@ type ModelKeysProps = {
 
 export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
 
   const indexOf = useCallback(
     (id: string) => {
@@ -51,6 +55,10 @@ export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
     }
   };
 
+  const layoutTransition = reduced
+    ? { duration: 0 }
+    : { duration: 0.25, ease: MOTION_EASE };
+
   return (
     <div
       ref={containerRef}
@@ -73,13 +81,21 @@ export function ModelKeys({ value, onChange, ids }: ModelKeysProps) {
             title={model.name}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
-            className={`hx-key flex h-10 shrink-0 cursor-pointer items-center rounded-[12px] border px-3 text-sm font-medium ${
+            className={`hx-key relative flex h-10 shrink-0 cursor-pointer items-center rounded-[12px] border px-3 text-sm font-medium ${
               selected
-                ? "border-fg bg-fg text-bg"
+                ? "border-fg bg-transparent text-bg"
                 : "border-hair bg-raised text-fg"
             }`}
           >
-            {short}
+            {selected ? (
+              <motion.span
+                layoutId="hx-model-key-bg"
+                className="absolute inset-0 rounded-[12px] bg-fg"
+                transition={layoutTransition}
+                aria-hidden
+              />
+            ) : null}
+            <span className="relative z-[1]">{short}</span>
           </button>
         );
       })}

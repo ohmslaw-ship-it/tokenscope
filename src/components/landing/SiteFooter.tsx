@@ -2,6 +2,10 @@ import Link from "next/link";
 
 import { LogoMark } from "@/components/LogoMark";
 import { Container } from "@/components/landing/Container";
+import {
+  FooterCtaAnimate,
+  FooterCtaItem,
+} from "@/components/landing/FooterCtaAnimate";
 import { FooterLiveLine } from "@/components/landing/FooterLiveLine";
 import { PRICES_AS_OF } from "@/data/models";
 
@@ -14,15 +18,22 @@ export function SiteFooter({ variant = "landing" }: SiteFooterProps) {
     <footer className={`ft-footer ${variant === "app" ? "ft-footer--app" : ""}`}>
       <Container>
         {variant === "landing" ? (
-          <>
-            <div className="ft-top">
+          <FooterCtaAnimate>
+            <FooterCtaItem>
               <h2 className="ft-title">Count before you ship.</h2>
+            </FooterCtaItem>
+            <FooterCtaItem>
               <FooterLiveLine />
-            </div>
-            <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
-              Try your own prompt
-            </Link>
-          </>
+            </FooterCtaItem>
+            <FooterCtaItem>
+              <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
+                Try your own prompt
+                <span className="ft-cta-arrow" aria-hidden>
+                  →
+                </span>
+              </Link>
+            </FooterCtaItem>
+          </FooterCtaAnimate>
         ) : null}
         <div className="ft-meta">
           <Link href="/" className="ft-wordmark">

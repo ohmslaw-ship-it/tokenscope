@@ -8,7 +8,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type MutableRefObject,
   type PointerEvent,
 } from "react";
 
@@ -18,11 +17,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS, type BillResult } from "@/lib/heroBill";
 import type { HeroField, HeroPreset } from "@/lib/heroPreset";
 import { MOTION_EASE } from "@/lib/motionEase";
-import {
-  barRowTransition,
-  barSegTransition,
-  flowTimingDefault,
-} from "@/lib/numberFlowTiming";
+import { barSegTransition, flowTimingDefault } from "@/lib/numberFlowTiming";
 import {
   setSelectedModelId,
   useSelectedModelId,
@@ -63,8 +58,9 @@ const INR_FORMAT = {
 
 const INR_TEXT = new Intl.NumberFormat("en-IN", INR_FORMAT);
 
-const BAR_REVEAL_DURATION = 0.7;
-const BAR_REVEAL_STAGGER = 0.06;
+const ROW_FADE_DURATION = 0.4;
+const ROW_FADE_STAGGER = 0.06;
+const SEG_GROW_DURATION = 0.6;
 
 type RowData = {
   id: string;
@@ -105,7 +101,7 @@ function Row({
   onSelect,
   rowIndex,
   barsRevealed,
-  barsRevealedOnce,
+  segmentsRevealed,
 }: {
   row: RowData;
   pressed: boolean;
@@ -113,7 +109,7 @@ function Row({
   onSelect: () => void;
   rowIndex: number;
   barsRevealed: boolean;
-  barsRevealedOnce: MutableRefObject<boolean>;
+  segmentsRevealed: boolean;
 }) {
   const fillRef = useRef<HTMLSpanElement>(null);
   const [tight, setTight] = useState(row.ofAstraPct < 5);
@@ -129,19 +125,27 @@ function Row({
   }, [row.ofAstraPct]);
 
   const widthPct = Math.max(row.ofAstraPct, 0);
-  const showBars = reduced || barsRevealed;
-  const widthTarget = showBars ? `${widthPct}%` : "0%";
+  const widthTarget =
+    reduced || segmentsRevealed ? `${widthPct}%` : "0%";
 
   const widthTransition =
-    barsRevealedOnce.current || reduced
-      ? barRowTransition
+    reduced || !barsRevealed
+      ? { duration: 0 }
       : {
-          duration: BAR_REVEAL_DURATION,
+          duration: SEG_GROW_DURATION,
           ease: MOTION_EASE,
-          delay: rowIndex * BAR_REVEAL_STAGGER,
+          delay: rowIndex * ROW_FADE_STAGGER + ROW_FADE_DURATION * 0.35,
         };
 
-  const totalDisplay = showBars ? row.bill.total : 0;
+  const totalDisplay = segmentsRevealed ? row.bill.total : 0;
+
+  const rowTransition = reduced
+    ? { duration: 0 }
+    : {
+        duration: ROW_FADE_DURATION,
+        ease: MOTION_EASE,
+        delay: rowIndex * ROW_FADE_STAGGER,
+      };
 
   return (
     <motion.button
@@ -150,6 +154,11 @@ function Row({
       data-pressed={pressed ? "" : undefined}
       aria-pressed={pressed}
       onClick={onSelect}
+      initial={reduced ? false : { opacity: 0, y: 8 }}
+      animate={
+        barsRevealed ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }
+      }
+      transition={rowTransition}
     >
       <span className="rk-model-name">{row.model.name}</span>
       <span className="rk-strip">
@@ -159,9 +168,6 @@ function Row({
           initial={false}
           animate={{ width: widthTarget }}
           transition={widthTransition}
-          onAnimationComplete={() => {
-            if (barsRevealed) barsRevealedOnce.current = true;
-          }}
         >
           {PART_KEYS.map((part) => (
             <motion.span
@@ -170,9 +176,13 @@ function Row({
               data-seg=""
               data-model={row.id}
               data-part={part}
-              initial={false}
-              animate={{ flexGrow: row.bill.parts[part].usd }}
-              transition={barSegTransition}
+              initial={reduced || segmentsRevealed ? false : { scaleX: 0 }}
+              animate={{ scaleX: 1, flexGrow: row.bill.parts[part].usd }}
+              style={{ transformOrigin: "left" }}
+              transition={{
+                scaleX: widthTransition,
+                flexGrow: barSegTransition,
+              }}
             />
           ))}
         </motion.span>
@@ -196,7 +206,16 @@ export function WhereMoneyGoes(props: HeroPreset) {
   const selectedId = useSelectedModelId();
   const [tip, setTip] = useState<TipState>(null);
   const [barsRevealed, setBarsRevealed] = useState(reduced);
-  const barsRevealedOnce = useRef(reduced);
+  const [segmentsRevealed, setSegmentsRevealed] = useState(reduced);
+
+  useEffect(() => {
+    if (reduced || !barsRevealed) return;
+    const maxDelay =
+      (ROW_ORDER.length - 1) * ROW_FADE_STAGGER +
+      ROW_FADE_DURATION * 0.35;
+    const timer = window.setTimeout(() => setSegmentsRevealed(true), maxDelay * 1000);
+    return () => window.clearTimeout(timer);
+  }, [barsRevealed, reduced]);
 
   const counts = useMemo(() => presetCounts(props.fields), [props.fields]);
 
@@ -224,11 +243,6 @@ export function WhereMoneyGoes(props: HeroPreset) {
       };
     });
   }, [counts, props.replyTokens, props.requestsPerDay]);
-
-  const selected = useMemo(
-    () => rows.find((r) => r.id === selectedId) ?? rows[2],
-    [rows, selectedId],
-  );
 
   const clearTip = useCallback(() => setTip(null), []);
 
@@ -277,14 +291,7 @@ export function WhereMoneyGoes(props: HeroPreset) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <motion.section
-        id="how"
-        className="rk-section"
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.5, ease: MOTION_EASE }}
-      >
+      <section id="how" className="rk-section">
         <Container>
           <h2 className="rk-h2">Where the money goes</h2>
           <p className="rk-lede">
@@ -310,26 +317,14 @@ export function WhereMoneyGoes(props: HeroPreset) {
                   onSelect={() => setSelectedModelId(row.id)}
                   rowIndex={index}
                   barsRevealed={barsRevealed}
-                  barsRevealedOnce={barsRevealedOnce}
+                  segmentsRevealed={segmentsRevealed}
                 />
               ))}
             </motion.div>
           </NumberFlowGroup>
 
-          <p className="rk-breakdown">
-            <span className="rk-breakdown-model">{selected.model.name}</span>
-            {PART_KEYS.map((part) => (
-              <span key={part} className="rk-breakdown-item">
-                <span className={"rk-swatch " + SEG_CLASS[part]} aria-hidden />
-                <span className="rk-breakdown-part">{PART_LABEL[part]}</span>
-                <span className="rk-breakdown-inr font-mono tabular-nums">
-                  {INR_TEXT.format(selected.bill.parts[part].inr)}
-                </span>
-              </span>
-            ))}
-          </p>
         </Container>
-      </motion.section>
+      </section>
 
       <AnimatePresence>
         {tip ? (

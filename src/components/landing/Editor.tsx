@@ -2,6 +2,7 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 import { AnimatePresence, motion } from "motion/react";
+
 import {
   useCallback,
   useEffect,
@@ -16,7 +17,6 @@ import {
   tokenCostInr,
   type BillResult,
 } from "@/lib/heroBill";
-import type { HeroField } from "@/lib/heroPreset";
 import { splitTurn, stripRolePrefix } from "@/lib/heroTurns";
 import { formatTokenTooltipText } from "@/lib/tokens";
 import type { Tile } from "@/lib/tokenTiles";
@@ -34,7 +34,6 @@ type LiveTiles = ReturnType<typeof useLiveTiles>;
 type OpenState = { system: boolean; examples: boolean };
 
 type EditorProps = {
-  fields: HeroField[];
   live: LiveTiles;
   open: OpenState;
   onToggle: (key: "system" | "examples") => void;
@@ -105,7 +104,6 @@ function TileList({
 }
 
 export function Editor({
-  fields,
   live,
   open,
   onToggle,
@@ -121,11 +119,6 @@ export function Editor({
   const cardRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [tip, setTip] = useState<TipState>(null);
-
-  const systemText = fields.find((f) => f.id === "system")?.text ?? "";
-  const example1Text = live.texts.example1;
-  const systemPreview = `${systemText.slice(0, 70)}…`;
-  const examplesPreview = `${example1Text.slice(10, 80)}…`;
 
   const userTiles = stripRolePrefix(live.tiles.user, "Customer");
 
@@ -148,30 +141,9 @@ export function Editor({
     (e: ReactPointerEvent) => {
       if (editing) return;
       if (window.matchMedia("(hover: none)").matches) return;
-      const target = (e.target as HTMLElement).closest(
-        "[data-tile], [data-slab]",
-      );
+      const target = (e.target as HTMLElement).closest("[data-tile]");
       if (!target) {
         setTip(null);
-        return;
-      }
-      if (target.hasAttribute("data-slab")) {
-        const slabTip = formatTokenCost(
-          tokenCostInr(
-            model,
-            "output",
-            1,
-            live.counts.input,
-            requestsPerDay,
-          ),
-          1,
-        );
-        setTip({
-          kind: "slab",
-          x: e.clientX,
-          y: e.clientY - 12,
-          text: `reply token · ${slabTip}`,
-        });
         return;
       }
       const tile = target as HTMLElement;
@@ -241,12 +213,13 @@ export function Editor({
       </div>
 
       <NumberFlowGroup>
+      <div className="hx-editor-body">
       <div className="hx-row">
         <div className="hx-gutter">1</div>
         <div className="hx-row-body">
           <button
             type="button"
-            className="hx-fold hx-fold--wrap"
+            className="hx-fold"
             aria-expanded={open.system}
             onClick={() => onToggle("system")}
           >
@@ -266,7 +239,6 @@ export function Editor({
               />{" "}
               tokens
             </span>
-            <span className="hx-fold-preview">{systemPreview}</span>
             <span className="hx-fold-cost">
               <NumberFlow
                 value={bill.parts.system.inr}
@@ -303,7 +275,7 @@ export function Editor({
         <div className="hx-row-body">
           <button
             type="button"
-            className="hx-fold hx-fold--wrap"
+            className="hx-fold"
             aria-expanded={open.examples}
             onClick={() => onToggle("examples")}
           >
@@ -323,7 +295,6 @@ export function Editor({
               />{" "}
               tokens
             </span>
-            <span className="hx-fold-preview">{examplesPreview}</span>
             <span className="hx-fold-cost">
               <NumberFlow
                 value={bill.parts.examples.inr}
@@ -460,35 +431,36 @@ export function Editor({
         </div>
       </div>
 
-      <div className="hx-row">
+      <div className="hx-row hx-row--reply">
         <div className="hx-gutter">4</div>
         <div className="hx-row-body">
-          <div className="hx-slab-wrap">
-            <div className="hx-slab" data-slab="">
-              <div className="hx-slab-top flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[14px] font-medium">
-                <span className="text-rep hx-meta-nowrap">
-                  reply · {replyTokens} tokens
-                </span>
-                <span className="text-muted hx-meta-nowrap">per month</span>
-              </div>
-              <div className="flex items-end justify-between gap-4">
-                <NumberFlow
-                  value={bill.parts.reply.inr}
-                  locales="en-IN"
-                  format={INR_FORMAT}
-                  animated={animated}
-                  className="hx-fig hx-slab-fig text-[48px] font-medium leading-none text-rep max-[900px]:text-[34px]"
-                />
-                <div className="hx-slab-side text-right font-mono text-[14px] font-medium">
-                  <div className="text-fg hx-meta-nowrap">{replyPct}% of the bill</div>
-                  <div className="text-muted">{model.name}</div>
-                </div>
-              </div>
-            </div>
+          <div className="hx-fold">
+            <span className="hx-fold-caret hx-fold-caret--spacer" aria-hidden>
+              ▶
+            </span>
+            <span className="font-semibold text-rep">reply</span>
+            <span className="text-muted hx-meta-nowrap">
+              {" "}
+              · {replyTokens} tokens
+            </span>
+            <span className="hx-fold-cost hx-meta-nowrap">
+              <NumberFlow
+                value={bill.parts.reply.inr}
+                locales="en-IN"
+                format={INR_FORMAT}
+                animated={animated}
+                className="text-rep"
+              />
+              <span className="text-muted">
+                {" "}
+                · {replyPct}% of the bill
+              </span>
+            </span>
           </div>
         </div>
       </div>
 
+      </div>
       </NumberFlowGroup>
 
       <AnimatePresence>
