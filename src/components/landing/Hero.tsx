@@ -14,17 +14,22 @@ import {
   setSelectedModelId,
   useSelectedModelId,
 } from "@/lib/selectedModelStore";
+import { useIntroReveal } from "@/hooks/useIntroReveal";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { billFor, HERO_MODEL_IDS } from "@/lib/heroBill";
 import type { HeroPreset } from "@/lib/heroPreset";
+import { MOTION_EASE } from "@/lib/motionEase";
 import { flowTimingModel, flowTimingQuick } from "@/lib/numberFlowTiming";
-
-const INTRO_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const INR_FORMAT = {
   style: "currency" as const,
   currency: "INR",
   maximumFractionDigits: 0,
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0 },
 };
 
 function isTypingTarget(el: EventTarget | null): boolean {
@@ -52,6 +57,8 @@ export function Hero(props: HeroPreset) {
   const barChangeKind = modelChanged ? "model" : changeKind;
   const heroFlowTiming =
     barChangeKind === "model" ? flowTimingModel : flowTimingQuick;
+
+  const totalRevealed = useIntroReveal(300, !reduced);
 
   const setText = useCallback(
     (id: Parameters<typeof liveSetText>[0], text: string) => {
@@ -88,71 +95,85 @@ export function Hero(props: HeroPreset) {
     [model, liveRest.counts, props.replyTokens, props.requestsPerDay],
   );
 
+  const heroTotalValue = totalRevealed ? bill.total : 0;
+
   const toggleOpen = useCallback((key: "system" | "examples") => {
     setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
   }, []);
 
   const dayLabel = new Intl.NumberFormat("en-IN").format(props.requestsPerDay);
 
+  const introTransition = (delay: number, duration = 0.5) =>
+    reduced
+      ? { duration: 0 }
+      : { duration, ease: MOTION_EASE, delay };
+
   return (
     <MotionConfig reducedMotion="user">
-      <noscript>
-        <style>{".hero-intro{opacity:1!important;transform:none!important}"}</style>
-      </noscript>
       <section>
         <Container>
           <div className="hx-hero">
-            <motion.div
-              className="hx-hero-left hx-hero-left--mobile hero-intro max-[900px]:contents"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: INTRO_EASE }}
-            >
-              <motion.div className="max-[900px]:order-1">
+            <div className="hx-hero-left hx-hero-left--mobile max-[900px]:contents">
+              <motion.div
+                className="max-[900px]:order-1"
+                variants={fadeUp}
+                initial="hidden"
+                animate="show"
+                transition={introTransition(0)}
+              >
                 <h1 className="hx-h1 text-[40px] font-medium leading-[1.03] tracking-[-0.04em] text-balance text-fg min-[901px]:text-[56px]">
                   See what your prompt really costs.
                 </h1>
-                <p className="hx-sub mt-4 max-w-[440px] text-base leading-normal text-muted min-[901px]:text-[17px] min-[901px]:leading-[1.5]">
+              </motion.div>
+
+              <motion.div
+                className="max-[900px]:order-2 max-[900px]:contents"
+                variants={fadeUp}
+                initial="hidden"
+                animate="show"
+                transition={introTransition(0.1)}
+              >
+                <p className="hx-sub mt-4 max-w-[440px] text-base leading-normal text-muted min-[901px]:text-[17px] min-[901px]:leading-[1.5] max-[900px]:order-2">
                   Tokenscope shows what a prompt really costs per month, part by
                   part, across the models you would actually use.
                 </p>
-              </motion.div>
 
-              <motion.div className="mt-[26px] min-[901px]:mt-9 max-[900px]:order-2">
-                <NumberFlowGroup>
-                  <NumberFlow
-                    value={bill.total}
-                    locales="en-IN"
-                    format={INR_FORMAT}
-                    animated={!reduced}
-                    className="hx-fig hx-bill text-[54px] font-medium leading-none whitespace-nowrap text-fg min-[901px]:text-[64px]"
-                    {...heroFlowTiming}
+                <div className="mt-[26px] min-[901px]:mt-9 max-[900px]:order-3">
+                  <NumberFlowGroup>
+                    <NumberFlow
+                      value={heroTotalValue}
+                      locales="en-IN"
+                      format={INR_FORMAT}
+                      animated={!reduced}
+                      className="hx-fig hx-bill text-[54px] font-medium leading-none whitespace-nowrap text-fg min-[901px]:text-[64px]"
+                      {...heroFlowTiming}
+                    />
+                  </NumberFlowGroup>
+                  <p className="hx-bill-sub mt-3 text-[15px] text-muted">
+                    per month on{" "}
+                    <span className="font-medium text-fg">{model.name}</span> ·{" "}
+                    {dayLabel} requests a day
+                  </p>
+                </div>
+
+                <div className="hx-keys-block max-[900px]:order-4 max-[900px]:mt-[26px]">
+                  <ModelKeys
+                    value={modelId}
+                    onChange={setSelectedModelId}
+                    ids={HERO_MODEL_IDS}
                   />
-                </NumberFlowGroup>
-                <p className="hx-bill-sub mt-3 text-[15px] text-muted">
-                  per month on{" "}
-                  <span className="font-medium text-fg">{model.name}</span> ·{" "}
-                  {dayLabel} requests a day
-                </p>
+                  <p className="hx-fold-hint hx-keys-hint text-[14px] text-muted max-[900px]:hidden [@media(hover:none)]:hidden">
+                    press 1–6 to switch
+                  </p>
+                </div>
               </motion.div>
-
-              <motion.div className="hx-keys-block max-[900px]:order-3 max-[900px]:mt-[26px]">
-                <ModelKeys
-                  value={modelId}
-                  onChange={setSelectedModelId}
-                  ids={HERO_MODEL_IDS}
-                />
-                <p className="hx-fold-hint hx-keys-hint text-[14px] text-muted max-[900px]:hidden [@media(hover:none)]:hidden">
-                  press 1–6 to switch
-                </p>
-              </motion.div>
-            </motion.div>
+            </div>
 
             <motion.div
-              className="hx-hero-editor hero-intro max-[900px]:order-4"
-              initial={{ opacity: 0, y: 12 }}
+              className="hx-hero-editor max-[900px]:order-5"
+              initial={reduced ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: INTRO_EASE, delay: 0.15 }}
+              transition={introTransition(0.2, 0.55)}
             >
               <Editor
                 fields={props.fields}
@@ -170,18 +191,14 @@ export function Hero(props: HeroPreset) {
             </motion.div>
           </div>
 
-          <motion.div
-            className="hero-intro mt-7 pb-12 min-[901px]:mt-10 min-[901px]:pb-[72px]"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: INTRO_EASE, delay: 0.3 }}
-          >
+          <div className="mt-7 pb-12 min-[901px]:mt-10 min-[901px]:pb-[72px]">
             <BillBar
               bill={bill}
               animated={!reduced}
               changeKind={barChangeKind}
+              introGrow={!reduced}
             />
-          </motion.div>
+          </div>
 
           <p className="sr-only" aria-live="polite">
             {model.name}: ₹

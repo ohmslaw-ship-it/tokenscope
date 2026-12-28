@@ -1,6 +1,7 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
+import { motion } from "motion/react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+
+import { MOTION_EASE } from "@/lib/motionEase";
 
 import { CliffChart } from "@/components/landing/CliffChart";
 import { Container } from "@/components/landing/Container";
@@ -180,8 +183,20 @@ export function ContextCliff() {
     "en-IN",
   );
 
+  const [linesDrawn, setLinesDrawn] = useState(reduced);
+
   return (
-    <section id="cliff" className="cl-band">
+    <motion.section
+      id="cliff"
+      className="cl-band"
+      initial={reduced ? false : { opacity: 0, y: 16 }}
+      whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 0.5, ease: MOTION_EASE }}
+      onViewportEnter={() => {
+        if (!reduced) setLinesDrawn(true);
+      }}
+    >
       <Container>
         <h2 className="cl-h2">Long prompts hit a cliff</h2>
         <p className="cl-lede">
@@ -243,6 +258,8 @@ export function ContextCliff() {
               hoverId={hoverId}
               onHover={setHoverId}
               onSelect={setSelectedModelId}
+              drawLines={linesDrawn}
+              reducedMotion={reduced}
             />
 
             <div className="cl-slider">
@@ -312,6 +329,6 @@ export function ContextCliff() {
           </p>
         </div>
       </Container>
-    </section>
+    </motion.section>
   );
 }

@@ -246,7 +246,7 @@ export function Editor({
         <div className="hx-row-body">
           <button
             type="button"
-            className="hx-fold"
+            className="hx-fold hx-fold--wrap"
             aria-expanded={open.system}
             onClick={() => onToggle("system")}
           >
@@ -256,7 +256,7 @@ export function Editor({
               ▶
             </span>
             <span className="font-semibold text-sys">system</span>
-            <span className="text-muted">
+            <span className="text-muted hx-meta-nowrap">
               {" "}
               ·{" "}
               <NumberFlow
@@ -303,7 +303,7 @@ export function Editor({
         <div className="hx-row-body">
           <button
             type="button"
-            className="hx-fold"
+            className="hx-fold hx-fold--wrap"
             aria-expanded={open.examples}
             onClick={() => onToggle("examples")}
           >
@@ -313,7 +313,7 @@ export function Editor({
               ▶
             </span>
             <span className="font-semibold text-ex">examples</span>
-            <span className="text-muted">
+            <span className="text-muted hx-meta-nowrap">
               {" "}
               · 2 turns ·{" "}
               <NumberFlow
@@ -387,10 +387,10 @@ export function Editor({
       <div className="hx-row">
         <div className="hx-gutter">3</div>
         <div className="hx-row-body">
-          <div className="hx-fold">
+          <div className="hx-fold hx-fold--wrap">
             <span className="hx-fold-caret hx-fold-caret--open">▶</span>
             <span className="font-semibold text-usr">user</span>
-            <span className="text-muted">
+            <span className="text-muted hx-meta-nowrap">
               {" "}
               · customer ·{" "}
               <NumberFlow
@@ -465,11 +465,11 @@ export function Editor({
         <div className="hx-row-body">
           <div className="hx-slab-wrap">
             <div className="hx-slab" data-slab="">
-              <div className="hx-slab-top flex items-baseline justify-between font-mono text-[14px] font-medium">
-                <span className="text-rep">
+              <div className="hx-slab-top flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[14px] font-medium">
+                <span className="text-rep hx-meta-nowrap">
                   reply · {replyTokens} tokens
                 </span>
-                <span className="text-muted">per month</span>
+                <span className="text-muted hx-meta-nowrap">per month</span>
               </div>
               <div className="flex items-end justify-between gap-4">
                 <NumberFlow
@@ -480,7 +480,7 @@ export function Editor({
                   className="hx-fig hx-slab-fig text-[48px] font-medium leading-none text-rep max-[900px]:text-[34px]"
                 />
                 <div className="hx-slab-side text-right font-mono text-[14px] font-medium">
-                  <div className="text-fg">{replyPct}% of the bill</div>
+                  <div className="text-fg hx-meta-nowrap">{replyPct}% of the bill</div>
                   <div className="text-muted">{model.name}</div>
                 </div>
               </div>

@@ -27,6 +27,8 @@ type AppSummaryBandProps = {
   onReplyTokensChange: (value: number) => void;
   bill: BillResult;
   animated: boolean;
+  introGrow?: boolean;
+  emptyPrompt?: boolean;
 };
 
 export function AppSummaryBand({
@@ -39,6 +41,8 @@ export function AppSummaryBand({
   onReplyTokensChange,
   bill,
   animated,
+  introGrow = false,
+  emptyPrompt = false,
 }: AppSummaryBandProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -80,6 +84,7 @@ export function AppSummaryBand({
               ariaLabel="requests per day"
               className="ap-field-value"
               inputClassName="ap-field-input"
+              fluid
             />
           </div>
           <div className="ap-field">
@@ -92,6 +97,7 @@ export function AppSummaryBand({
               ariaLabel="reply length in tokens"
               className="ap-field-value"
               inputClassName="ap-field-input"
+              fluid
             />
           </div>
         </div>
@@ -103,7 +109,13 @@ export function AppSummaryBand({
           currency={currency}
           animated={animated}
           grouped={false}
+          introGrow={introGrow}
         />
+        {emptyPrompt ? (
+          <p className="ap-empty-prompt-note">
+            With no prompt, the bill is just the reply tokens.
+          </p>
+        ) : null}
       </div>
       </NumberFlowGroup>
     </section>

@@ -245,14 +245,13 @@ export function EditablePromptSection({
     .filter(Boolean)
     .join(" ");
 
+  const shellClass =
+    mode === "fill"
+      ? "relative h-full min-h-[48px]"
+      : "relative min-h-[48px]";
+
   return (
-    <div
-      className={
-        mode === "fill"
-          ? "relative h-full min-h-[48px]"
-          : "relative min-h-[48px]"
-      }
-    >
+    <div className={shellClass}>
       <div ref={scrollerRef} className={`prompt-editor-shell ${scrollerClass}`}>
         <div className={`grid ${focused ? "pb-4" : ""}`}>
           <div

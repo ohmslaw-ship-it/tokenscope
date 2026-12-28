@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LogoMark } from "@/components/LogoMark";
 import { Container } from "@/components/landing/Container";
 import { FooterLiveLine } from "@/components/landing/FooterLiveLine";
 import { PRICES_AS_OF } from "@/data/models";
@@ -25,7 +26,8 @@ export function SiteFooter({ variant = "landing" }: SiteFooterProps) {
         ) : null}
         <div className="ft-meta">
           <Link href="/" className="ft-wordmark">
-            tokenscope
+            <LogoMark size={20} className="ft-logo-mark" />
+            <span>tokenscope</span>
           </Link>
           <div className="ft-meta-links">
             <a

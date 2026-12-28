@@ -1,13 +1,16 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+
+import { useIntroReveal } from "@/hooks/useIntroReveal";
 
 import {
   FX_INR_PER_USD,
   PRICES_AS_OF,
   type BillResult,
 } from "@/lib/heroBill";
+import { MOTION_EASE } from "@/lib/motionEase";
 import {
   barSegTransition,
   flowTimingModel,
@@ -38,14 +41,32 @@ const INR_FORMAT = {
   maximumFractionDigits: 0,
 };
 
+/** Intro: the whole bar wipes in left to right, so segments appear in order. */
+const INTRO_DELAY = 0.3;
+const INTRO_DURATION = 0.9;
+
 type BillBarProps = {
   bill: BillResult;
   animated: boolean;
   changeKind: "model" | "text";
+  /** First mount only: grow segments from 0 with stagger. */
+  introGrow?: boolean;
 };
 
-export function BillBar({ bill, animated, changeKind }: BillBarProps) {
-  const growTransition =
+export function BillBar({
+  bill,
+  animated,
+  changeKind,
+  introGrow = false,
+}: BillBarProps) {
+  const reduced = useReducedMotion();
+  const wipe = introGrow && !reduced;
+  const amountsRevealed = useIntroReveal(
+    Math.round(INTRO_DELAY * 1000),
+    introGrow && !reduced,
+  );
+
+  const morphTransition =
     changeKind === "model"
       ? { duration: 0.6, ease: MODEL_EASE }
       : barSegTransition;
@@ -58,7 +79,12 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
   return (
     <NumberFlowGroup>
       <div className="hx-track">
-        <div className="hx-track-fill">
+        <motion.div
+          className="hx-track-fill"
+          initial={wipe ? { clipPath: "inset(0 100% 0 0)" } : false}
+          animate={{ clipPath: "inset(0 0% 0 0)" }}
+          transition={{ duration: INTRO_DURATION, ease: MOTION_EASE, delay: INTRO_DELAY }}
+        >
           {SEGMENT_KEYS.map((key) => (
             <motion.div
               key={key}
@@ -66,13 +92,18 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
               style={{ background: SEGMENT_VARS[key] }}
               initial={false}
               animate={{ flexGrow: bill.parts[key].usd }}
-              transition={growTransition}
+              transition={morphTransition}
             />
           ))}
-        </div>
+        </motion.div>
       </div>
 
-      <div className="hx-legend">
+      <motion.div
+        className="hx-legend"
+        initial={wipe ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, ease: MOTION_EASE, delay: INTRO_DELAY }}
+      >
         {SEGMENT_KEYS.map((key) => (
           <div key={key} className="flex items-center gap-2">
             <span
@@ -82,7 +113,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
             />
             <span className="font-medium text-fg">{LEGEND_LABELS[key]}</span>
             <NumberFlow
-              value={bill.parts[key].inr}
+              value={amountsRevealed ? bill.parts[key].inr : 0}
               locales="en-IN"
               format={INR_FORMAT}
               animated={animated}
@@ -98,7 +129,7 @@ export function BillBar({ bill, animated, changeKind }: BillBarProps) {
           Prices as of {PRICES_AS_OF} · ₹{FX_INR_PER_USD.toFixed(2)} to the
           dollar
         </p>
-      </div>
+      </motion.div>
     </NumberFlowGroup>
   );
 }

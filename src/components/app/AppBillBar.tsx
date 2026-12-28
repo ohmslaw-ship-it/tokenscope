@@ -1,7 +1,7 @@
 "use client";
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 import type { BillResult } from "@/lib/heroBill";
 import {
@@ -9,6 +9,7 @@ import {
   displayValueFromMonthlyUsd,
   type CostCurrency,
 } from "@/lib/cost";
+import { MOTION_EASE } from "@/lib/motionEase";
 import { barSegTransition, flowTimingDefault } from "@/lib/numberFlowTiming";
 
 const SEGMENT_KEYS = ["system", "examples", "user", "reply"] as const;
@@ -27,6 +28,10 @@ const LEGEND_LABELS: Record<(typeof SEGMENT_KEYS)[number], string> = {
   reply: "Reply",
 };
 
+/** Intro: the whole strip wipes in left to right, so segments appear in order. */
+const INTRO_DELAY = 0.2;
+const INTRO_DURATION = 0.9;
+
 type AppBillBarProps = {
   bill: BillResult;
   currency: CostCurrency;
@@ -34,6 +39,7 @@ type AppBillBarProps = {
   className?: string;
   /** When false, parent owns NumberFlowGroup (summary band). */
   grouped?: boolean;
+  introGrow?: boolean;
 };
 
 function partValue(partUsd: number, currency: CostCurrency): number {
@@ -46,6 +52,7 @@ export function AppBillBar({
   animated,
   className = "",
   grouped = true,
+  introGrow = false,
 }: AppBillBarProps) {
   const locale = costFlowLocale(currency);
   const moneyFormat = {
@@ -54,14 +61,20 @@ export function AppBillBar({
     maximumFractionDigits: 0,
   };
 
-  const segTransition = barSegTransition;
-  const flowTiming = flowTimingDefault;
+  const reduced = useReducedMotion();
+  const wipe = introGrow && !reduced;
 
+  const flowTiming = flowTimingDefault;
   const replyPct = (bill.replyShare * 100).toFixed(1);
 
   const body = (
     <>
-      <div className={`ap-bill-strip ${className}`.trim()}>
+      <motion.div
+        className={`ap-bill-strip ${className}`.trim()}
+        initial={wipe ? { clipPath: "inset(0 100% 0 0)" } : false}
+        animate={{ clipPath: "inset(0 0% 0 0)" }}
+        transition={{ duration: INTRO_DURATION, ease: MOTION_EASE, delay: INTRO_DELAY }}
+      >
         {SEGMENT_KEYS.map((key) => (
           <motion.div
             key={key}
@@ -69,10 +82,10 @@ export function AppBillBar({
             style={{ background: SEGMENT_VARS[key] }}
             initial={false}
             animate={{ flexGrow: bill.parts[key].usd }}
-            transition={segTransition}
+            transition={barSegTransition}
           />
         ))}
-      </div>
+      </motion.div>
 
       <motion.div layout={false} className="ap-bill-legend">
         {SEGMENT_KEYS.map((key) => (
