@@ -138,7 +138,7 @@ export function Hero(props: HeroPreset) {
                   part, across the models you would actually use.
                 </p>
 
-                <div className="mt-[26px] min-[901px]:mt-9 max-[900px]:order-3">
+                <div className="hx-bill-block max-[900px]:order-3">
                   <NumberFlowGroup>
                     <NumberFlow
                       value={heroTotalValue}
@@ -162,9 +162,6 @@ export function Hero(props: HeroPreset) {
                     onChange={setSelectedModelId}
                     ids={HERO_MODEL_IDS}
                   />
-                  <p className="hx-fold-hint hx-keys-hint text-[14px] text-muted max-[900px]:hidden [@media(hover:none)]:hidden">
-                    press 1–6 to switch
-                  </p>
                 </div>
               </motion.div>
             </div>

@@ -3,6 +3,13 @@
 import { motion } from "motion/react";
 import { useMemo } from "react";
 
+import {
+  CLIFF_TOKEN_MAX,
+  CLIFF_TOKEN_MIN,
+  cliffHeightFor,
+  cliffMarginsFor,
+  cliffXScale,
+} from "@/lib/cliffChartLayout";
 import { MOTION_EASE } from "@/lib/motionEase";
 
 import { getModelById, type ModelDefinition } from "@/data/models";
@@ -16,8 +23,8 @@ import { HERO_MODEL_IDS } from "@/lib/heroBill";
 
 const MODEL_IDS: string[] = [...HERO_MODEL_IDS];
 
-const TOKEN_MIN = 1_000;
-const TOKEN_MAX = 400_000;
+const TOKEN_MIN = CLIFF_TOKEN_MIN;
+const TOKEN_MAX = CLIFF_TOKEN_MAX;
 
 const GROK_THRESHOLD = 200_000;
 const OPENAI_THRESHOLD = 272_000;
@@ -41,15 +48,8 @@ const LOG_Y_DENOM = Math.log10(Y_MAX) - LOG_Y_MIN;
 
 const WIDE_BREAK = 560;
 
-const MARGINS_WIDE = { left: 92, top: 36, bottom: 34 };
-const MARGINS_COMPACT = { left: 72, top: 32, bottom: 30 };
-
 const END_LABEL_LONG = "Opus 5.5  ₹2.2 crore";
 const END_LABEL_NAME_ONLY = "Opus 5.5";
-const H_WIDE = 400;
-const H_1600 = 480;
-const H_2200 = 520;
-const H_COMPACT = 300;
 
 const Y_GRID_VALUES = [
   3_000,
@@ -136,29 +136,6 @@ function labelFontSizeFor(width: number): number {
   return 12;
 }
 
-function endLabelRightMargin(width: number): number {
-  const fontSize = labelFontSizeFor(width);
-  const text =
-    width >= WIDE_BREAK ? END_LABEL_LONG : END_LABEL_NAME_ONLY;
-  return Math.ceil(text.length * fontSize * 0.6 + 16);
-}
-
-function marginsFor(width: number) {
-  const base = width >= WIDE_BREAK ? MARGINS_WIDE : MARGINS_COMPACT;
-  return { ...base, right: endLabelRightMargin(width) };
-}
-
-function heightFor(width: number) {
-  if (width >= 1000) return H_2200;
-  if (width >= 900) return H_1600;
-  return width >= WIDE_BREAK ? H_WIDE : H_COMPACT;
-}
-
-function xScale(tokens: number, x0: number, x1: number): number {
-  const clamped = Math.min(TOKEN_MAX, Math.max(TOKEN_MIN, tokens));
-  const t = (Math.log10(clamped) - LOG_X_MIN) / LOG_X_DENOM;
-  return x0 + t * (x1 - x0);
-}
 
 /** Log cost → SVG y. t=0 (Y_MIN) → yBot; t=1 (Y_MAX) → yTop. */
 function yScale(cost: number, yTop: number, yBot: number): number {
@@ -176,7 +153,7 @@ function pathFromSeries(
 ): string {
   const parts: string[] = [];
   series.forEach((pt, idx) => {
-    const x = xScale(pt.tokens, x0, x1);
+    const x = cliffXScale(pt.tokens, x0, x1);
     const y = yScale(pt.cost, yTop, yBot);
     parts.push(`${idx === 0 ? "M" : "L"} ${x} ${y}`);
   });
@@ -265,8 +242,8 @@ export function CliffChart({
   }, []);
 
   const wide = width >= WIDE_BREAK;
-  const H = heightFor(width);
-  const m = marginsFor(width);
+  const H = cliffHeightFor(width);
+  const m = cliffMarginsFor(width);
   const x0 = m.left;
   const x1 = width - m.right;
   const yTop = m.top;
@@ -283,7 +260,7 @@ export function CliffChart({
     DEFAULT_REPLY_TOKENS,
     DEFAULT_REQUESTS_PER_DAY,
   );
-  const markerX = xScale(markerTokens, x0, x1);
+  const markerX = cliffXScale(markerTokens, x0, x1);
   const selectedY = yScale(selectedCost, yTop, yBot);
 
   const unselectedIds = MODEL_IDS.filter((id) => id !== selectedId);
@@ -355,7 +332,7 @@ export function CliffChart({
       })}
 
       {X_TICKS.map(({ tokens: tok, label }) => {
-        const x = xScale(tok, x0, x1);
+        const x = cliffXScale(tok, x0, x1);
         return (
           <g key={label} aria-hidden>
             <line
@@ -380,7 +357,7 @@ export function CliffChart({
       })}
 
       {[GROK_THRESHOLD, OPENAI_THRESHOLD].map((thr) => {
-        const lineX = xScale(thr, x0, x1);
+        const lineX = cliffXScale(thr, x0, x1);
         const isGrok = thr === GROK_THRESHOLD;
         const label = wide
           ? isGrok

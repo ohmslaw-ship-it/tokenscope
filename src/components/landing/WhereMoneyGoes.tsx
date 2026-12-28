@@ -225,11 +225,6 @@ export function WhereMoneyGoes(props: HeroPreset) {
     });
   }, [counts, props.replyTokens, props.requestsPerDay]);
 
-  const selected = useMemo(
-    () => rows.find((r) => r.id === selectedId) ?? rows[2],
-    [rows, selectedId],
-  );
-
   const clearTip = useCallback(() => setTip(null), []);
 
   const onPointerMove = useCallback(
@@ -316,18 +311,6 @@ export function WhereMoneyGoes(props: HeroPreset) {
             </motion.div>
           </NumberFlowGroup>
 
-          <p className="rk-breakdown">
-            <span className="rk-breakdown-model">{selected.model.name}</span>
-            {PART_KEYS.map((part) => (
-              <span key={part} className="rk-breakdown-item">
-                <span className={"rk-swatch " + SEG_CLASS[part]} aria-hidden />
-                <span className="rk-breakdown-part">{PART_LABEL[part]}</span>
-                <span className="rk-breakdown-inr font-mono tabular-nums">
-                  {INR_TEXT.format(selected.bill.parts[part].inr)}
-                </span>
-              </span>
-            ))}
-          </p>
         </Container>
       </motion.section>
 

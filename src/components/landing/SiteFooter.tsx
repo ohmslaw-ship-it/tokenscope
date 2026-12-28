@@ -14,15 +14,13 @@ export function SiteFooter({ variant = "landing" }: SiteFooterProps) {
     <footer className={`ft-footer ${variant === "app" ? "ft-footer--app" : ""}`}>
       <Container>
         {variant === "landing" ? (
-          <>
-            <div className="ft-top">
-              <h2 className="ft-title">Count before you ship.</h2>
-              <FooterLiveLine />
-            </div>
+          <div className="ft-cta-block">
+            <h2 className="ft-title">Count before you ship.</h2>
+            <FooterLiveLine />
             <Link href="/app" className="ts-btn ts-btn--lime ft-cta">
               Try your own prompt
             </Link>
-          </>
+          </div>
         ) : null}
         <div className="ft-meta">
           <Link href="/" className="ft-wordmark">

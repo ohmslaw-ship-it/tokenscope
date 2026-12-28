@@ -149,13 +149,13 @@ export function Editor({
       if (editing) return;
       if (window.matchMedia("(hover: none)").matches) return;
       const target = (e.target as HTMLElement).closest(
-        "[data-tile], [data-slab]",
+        "[data-tile], [data-reply-row]",
       );
       if (!target) {
         setTip(null);
         return;
       }
-      if (target.hasAttribute("data-slab")) {
+      if (target.hasAttribute("data-reply-row")) {
         const slabTip = formatTokenCost(
           tokenCostInr(
             model,
@@ -463,28 +463,28 @@ export function Editor({
       <div className="hx-row">
         <div className="hx-gutter">4</div>
         <div className="hx-row-body">
-          <div className="hx-slab-wrap">
-            <div className="hx-slab" data-slab="">
-              <div className="hx-slab-top flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[14px] font-medium">
-                <span className="text-rep hx-meta-nowrap">
-                  reply · {replyTokens} tokens
-                </span>
-                <span className="text-muted hx-meta-nowrap">per month</span>
-              </div>
-              <div className="flex items-end justify-between gap-4">
-                <NumberFlow
-                  value={bill.parts.reply.inr}
-                  locales="en-IN"
-                  format={INR_FORMAT}
-                  animated={animated}
-                  className="hx-fig hx-slab-fig text-[48px] font-medium leading-none text-rep max-[900px]:text-[34px]"
-                />
-                <div className="hx-slab-side text-right font-mono text-[14px] font-medium">
-                  <div className="text-fg hx-meta-nowrap">{replyPct}% of the bill</div>
-                  <div className="text-muted">{model.name}</div>
-                </div>
-              </div>
-            </div>
+          <div className="hx-reply-row" data-reply-row="">
+            <span className="hx-fold-caret hx-fold-caret--open" aria-hidden>
+              ▶
+            </span>
+            <span className="font-semibold text-rep">reply</span>
+            <span className="text-muted hx-meta-nowrap">
+              {" "}
+              · {replyTokens} tokens
+            </span>
+            <span className="hx-reply-end hx-meta-nowrap">
+              <NumberFlow
+                value={bill.parts.reply.inr}
+                locales="en-IN"
+                format={INR_FORMAT}
+                animated={animated}
+                className="text-rep"
+              />
+              <span className="text-muted">
+                {" "}
+                · {replyPct}% of the bill
+              </span>
+            </span>
           </div>
         </div>
       </div>
